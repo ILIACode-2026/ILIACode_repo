@@ -1,0 +1,98 @@
+@import "tailwindcss";
+@import "./sidebar.css";
+@import "./chat.css";
+
+:root {
+  --secondary: #858585;
+  --panel: 328px;
+}
+
+body {
+  height: 100dvh;
+  display: flex;
+  align-items: center;
+  background: #dddee2 url("/room.webp") center / 100% 100% no-repeat;
+  font-family: "Inter Variable", sans-serif;
+  color: #171717;
+  letter-spacing: -.035em;
+  -webkit-font-smoothing: antialiased;
+}
+
+button, select {
+  transition: background-color .2s, color .2s, box-shadow .2s, filter .2s, transform .2s;
+  cursor: pointer;
+  letter-spacing: inherit;
+}
+
+button:hover, select:hover { filter: brightness(.96); }
+button:active { scale: .97; }
+:focus-visible { outline: 2px solid #62316d; outline-offset: 2px; }
+
+.shell {
+  width: 96vw;
+  height: 94vh;
+  height: 94dvh;
+  margin-left: 1.5vw;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 28px;
+  padding: 16px 0;
+  background: radial-gradient(ellipse 24% 26% at 83% 60%, #d6bf9940, transparent),
+    radial-gradient(ellipse 30% 20% at 80% 97%, #a9b4df33, transparent),
+    linear-gradient(100deg, #dddee2d9, #e5e7e7ae 85%), #ffffff80;
+  backdrop-filter: blur(42px);
+  box-shadow: inset 0 0 0 2px #ffffffc9, inset 0 0 24px #fff9, 0 10px 35px #0002;
+}
+
+.rail {
+  width: 108px;
+  padding: 28px 0 23px 2px;
+  gap: 16px;
+  color: #88898b;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.rail button {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  min-height: 42px;
+  border-radius: 50%;
+}
+
+.rail button:hover { background-color: #ffffff91; color: #171717; }
+.rail .new {
+  width: 52px;
+  min-height: 52px;
+  margin-bottom: 14px;
+  background: linear-gradient(#fff, #eef0f2);
+  box-shadow: 0 5px 9px #0002, 0 0 0 5px #fafafa33, 0 0 0 6px #00000005;
+}
+
+.avatar {
+  width: 47px;
+  min-height: 47px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 45%, #98999388 0%, #c6c6bd 23%, transparent 26%),
+    radial-gradient(circle at 50% 100%, #deded6 0%, #deded688 26%, transparent 29%), white;
+}
+
+@media (max-width: 1200px) {
+  :root { --panel: 300px; }
+  .rail { width: 80px; }
+}
+
+@media (max-width: 700px) {
+  .shell { margin: auto; height: 97dvh; padding: 8px 8px 8px 0; }
+  .rail { width: 52px; gap: 6px; padding: 14px 0; }
+  .rail .new, .avatar { width: 36px; min-height: 36px; }
+  body { background-size: cover; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; }
+}
+.gear circle { fill: #dddee2; }
+.face { background: radial-gradient(circle, #88898b 60%, transparent 62%); }
