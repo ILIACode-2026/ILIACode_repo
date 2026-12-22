@@ -1,15 +1,21 @@
-"""Cycle de vie des tickets de support AtlasCorp.
+"""Cycle de vie des tickets de support ILIACode.
 
 Les règles de ce module sont fictives et servent à tester l'indexation RAG.
-Les dates sont naïves (heure locale du service) sauf indication contraire.
+Les dates sont naïves (heure locale du service). Ne pas les mélanger avec des
+dates portant un fuseau horaire.
+
+Aucune fonction ne modifie les objets reçus en paramètre.
 """
 
 from __future__ import annotations
 
 import hashlib
 import json
+import math
+from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, time, timedelta
+from decimal import Decimal
 from typing import Any, Iterable, Mapping, Sequence
 
 
@@ -24,6 +30,24 @@ TRANSITIONS_AUTORISEES = {
     "resolu": frozenset({"ouvert", "cloture"}),
     "cloture": frozenset(),
 }
+# (mois, jour) des fêtes civiles à date fixe. Les fêtes religieuses suivent le
+# calendrier lunaire : elles doivent être fournies par l'appelant.
+FETES_CIVILES_MAROC = (
+    (1, 1), (1, 11), (1, 14), (5, 1), (7, 30), (8, 14),
+    (8, 20), (8, 21), (10, 31), (11, 6), (11, 18),
+)
+
+
+def jours_feries_civils(annee: int) -> frozenset[date]:
+    """Retourne les jours fériés civils marocains d'une année.
+
+    EN: List the Moroccan public holidays of a year.
+    Darija: jours fériés dyal l-3am (أيام العطل).
+    """
+    return frozenset(date(annee, mois, jour) for mois, jour in FETES_CIVILES_MAROC)
+
+
+JOURS_FERIES_MAROC = jours_feries_civils(2026)
 SLA_HEURES_PAR_PRIORITE = {"P1": 2, "P2": 8, "P3": 24, "P4": 72}
 CODES_RESOLUTION = frozenset(
     {
@@ -36,23 +60,11 @@ CODES_RESOLUTION = frozenset(
         "RES-ANNULATION",
     }
 )
-JOURS_FERIES_MAROC = frozenset(
-    {
-        date(2026, 1, 1),
-        date(2026, 1, 11),
-        date(2026, 5, 1),
-        date(2026, 7, 30),
-        date(2026, 8, 14),
-        date(2026, 8, 20),
-        date(2026, 8, 21),
-        date(2026, 11, 6),
-        date(2026, 11, 18),
-    }
-)
 HEURE_OUVERTURE = time(9, 0)
 HEURE_FERMETURE = time(18, 0)
 DUREE_REOUVERTURE_JOURS = 14
 DUREE_RETENTION_JOURS = 90
+SEUIL_ALERTE_SLA = 0.8
 
 
 @dataclass
@@ -81,6 +93,7 @@ class AgentSupport:
     disponible: bool = True
     tickets_ouverts: int = 0
     niveau: int = 1
+    capacite_max: int = 30
 
 
 @dataclass(frozen=True)
@@ -108,24 +121,53 @@ def _copie_ticket(ticket: Mapping[str, Any] | Ticket) -> dict[str, Any]:
         return asdict(ticket)
     if not isinstance(ticket, Mapping):
         raise TypeError("ticket doit être un dictionnaire ou un Ticket")
-    return dict(ticket)
+    return deepcopy(dict(ticket))
+
+
+def _lire_date(valeur: Any) -> datetime | None:
+    """Convertit une date ISO ou un datetime ; None si illisible."""
+    if isinstance(valeur, datetime):
+        return valeur
+    try:
+        return datetime.fromisoformat(str(valeur))
+    except ValueError:
+        return None
+
+
+def _journaliser(ticket: dict[str, Any], entree: dict[str, Any]) -> None:
+    """Ajoute une entrée à l'historique de la copie d'un ticket."""
+    ticket["historique"] = [*(ticket.get("historique") or []), entree]
 
 
 def verifier_eligibilite_cloture(
     ticket: Mapping[str, Any] | Ticket,
 ) -> tuple[bool, str]:
-    """Retourne l'éligibilité de clôture et une explication exploitable."""
+    """Retourne l'éligibilité de clôture et une explication exploitable.
+
+    EN: Check whether a ticket can be closed.
+    Darija: wach ymken nseddou ticket (واش يمكن نسدو التيكي).
+    """
     if not isinstance(ticket, (Mapping, Ticket)):
         return False, "TYPE_TICKET_INVALIDE"
     identifiant = _valeur_ticket(ticket, "id")
     statut = _valeur_ticket(ticket, "statut")
     if not identifiant:
         return False, "IDENTIFIANT_MANQUANT"
-    if statut not in STATUTS_VALIDES:
+    if not isinstance(statut, str) or statut not in STATUTS_VALIDES:
         return False, "STATUT_INCONNU"
     if "cloture" not in TRANSITIONS_AUTORISEES.get(statut, frozenset()):
         return False, "TRANSITION_INTERDITE"
     return True, "ELIGIBLE"
+
+
+def _valider_parametres_cloture(auteur: Any, commentaire: Any, code: Any) -> None:
+    """Rejette les paramètres de clôture invalides avec une ValueError."""
+    if not isinstance(auteur, str) or not auteur.strip():
+        raise ValueError("auteur obligatoire")
+    if not isinstance(commentaire, str):
+        raise ValueError("le commentaire doit être une chaîne")
+    if not isinstance(code, str) or code not in CODES_RESOLUTION:
+        raise ValueError("code de résolution inconnu")
 
 
 def cloturer_ticket(
@@ -138,7 +180,7 @@ def cloturer_ticket(
     """Clôture un ticket autorisé et retourne un nouvel objet indépendant.
 
     Args:
-        ticket: Ticket ouvert ou résolu.
+        ticket: Ticket dont le statut autorise la transition vers `cloture`.
         auteur: Identifiant de la personne ou du service initiateur.
         commentaire: Note de résolution conservée dans l'historique.
         code_resolution: Valeur de CODES_RESOLUTION.
@@ -147,31 +189,30 @@ def cloturer_ticket(
     Raises:
         TypeError: Si ticket n'est ni un mapping ni un modèle Ticket.
         ValueError: Si le ticket ou les paramètres métier sont invalides.
+
+    EN: Close a ticket.
+    Darija: nsedd ticket, clôture dyal ticket (سد التيكي).
     """
     eligible, raison = verifier_eligibilite_cloture(ticket)
     if not eligible:
         if raison == "TYPE_TICKET_INVALIDE":
             raise TypeError("ticket doit être un dictionnaire ou un Ticket")
         raise ValueError(f"clôture refusée: {raison}")
-    if not auteur or not auteur.strip():
-        raise ValueError("auteur obligatoire")
-    if code_resolution not in CODES_RESOLUTION:
-        raise ValueError("code de résolution inconnu")
-    horodatage = date_cloture or datetime.now()
+    _valider_parametres_cloture(auteur, commentaire, code_resolution)
     resultat = _copie_ticket(ticket)
-    resultat["statut"] = "cloture"
-    resultat["date_cloture"] = horodatage.isoformat(timespec="seconds")
-    resultat["code_resolution"] = code_resolution
-    resultat["historique"] = list(resultat.get("historique", []))
-    resultat["historique"].append(
-        {
-            "date": resultat["date_cloture"],
-            "acteur": auteur.strip(),
-            "action": "cloture",
-            "commentaire": commentaire.strip(),
-            "code_resolution": code_resolution,
-        }
+    horodatage = (date_cloture or datetime.now()).isoformat(timespec="seconds")
+    resultat.update(
+        statut="cloture",
+        date_cloture=horodatage,
+        code_resolution=code_resolution,
     )
+    _journaliser(resultat, {
+        "date": horodatage,
+        "acteur": auteur.strip(),
+        "action": "cloture",
+        "commentaire": commentaire.strip(),
+        "code_resolution": code_resolution,
+    })
     return resultat
 
 
@@ -180,11 +221,17 @@ def cloturer_lot_tickets(
     auteur: str = "traitement_lot",
     code_resolution: str = "RES-RESOLU",
 ) -> dict[str, Any]:
-    """Clôture indépendamment les tickets éligibles d'un lot."""
+    """Clôture indépendamment les tickets éligibles d'un lot.
+
+    EN: Close several tickets in one batch.
+    Darija: nsedd bzaf dyal tickets mera we7da (سد بزاف ديال التيكيات).
+    """
     clotures: list[dict[str, Any]] = []
     erreurs: list[dict[str, str]] = []
     for ticket in tickets:
-        identifiant = str(_valeur_ticket(ticket, "id", "inconnu"))
+        identifiant = "inconnu"
+        if isinstance(ticket, (Mapping, Ticket)):
+            identifiant = str(_valeur_ticket(ticket, "id", "inconnu"))
         try:
             clotures.append(
                 cloturer_ticket(
@@ -202,7 +249,11 @@ def rouvrir_ticket(
     ticket: Mapping[str, Any] | Ticket,
     maintenant: datetime | None = None,
 ) -> dict[str, Any]:
-    """Rouvre un ticket clôturé depuis moins de quatorze jours."""
+    """Rouvre un ticket clôturé depuis moins de quatorze jours.
+
+    EN: Reopen a recently closed ticket.
+    Darija: n3awed n7ell ticket msdoud (نعاود نحل التيكي).
+    """
     if not isinstance(ticket, (Mapping, Ticket)):
         raise TypeError("ticket doit être un dictionnaire ou un Ticket")
     if _valeur_ticket(ticket, "statut") != "cloture":
@@ -210,25 +261,23 @@ def rouvrir_ticket(
     date_texte = _valeur_ticket(ticket, "date_cloture")
     if not date_texte:
         raise ValueError("date_cloture obligatoire")
-    try:
-        cloture_le = datetime.fromisoformat(str(date_texte))
-    except ValueError as erreur:
-        raise ValueError("date_cloture invalide") from erreur
+    cloture_le = _lire_date(date_texte)
+    if cloture_le is None:
+        raise ValueError("date_cloture invalide")
     reference = maintenant or datetime.now()
     age = reference - cloture_le
-    if age < timedelta(0) or age >= timedelta(days=DUREE_REOUVERTURE_JOURS):
+    if age < timedelta(0):
+        raise ValueError("date_cloture postérieure à la date de réouverture")
+    if age >= timedelta(days=DUREE_REOUVERTURE_JOURS):
         raise ValueError("délai de réouverture dépassé")
     resultat = _copie_ticket(ticket)
     resultat["statut"] = "ouvert"
     resultat["date_reouverture"] = reference.isoformat(timespec="seconds")
-    resultat["historique"] = list(resultat.get("historique", []))
-    resultat["historique"].append(
-        {
-            "date": resultat["date_reouverture"],
-            "acteur": "systeme",
-            "action": "reouverture",
-        }
-    )
+    _journaliser(resultat, {
+        "date": resultat["date_reouverture"],
+        "acteur": "systeme",
+        "action": "reouverture",
+    })
     return resultat
 
 
@@ -236,32 +285,46 @@ def archiver_tickets_clotures(
     tickets: Iterable[Mapping[str, Any]],
     maintenant: datetime | None = None,
 ) -> list[dict[str, Any]]:
-    """Retourne les tickets clôturés depuis au moins 90 jours."""
+    """Retourne les tickets clôturés depuis au moins 90 jours.
+
+    EN: Archive old closed tickets.
+    Darija: archivage dyal tickets l-qdam (أرشيف التيكيات القدام).
+    """
     reference = maintenant or datetime.now()
     archives = []
     for ticket in tickets:
         if ticket.get("statut") != "cloture" or not ticket.get("date_cloture"):
             continue
-        try:
-            date_cloture = datetime.fromisoformat(str(ticket["date_cloture"]))
-        except ValueError:
+        date_cloture = _lire_date(ticket["date_cloture"])
+        if date_cloture is None:
             continue
         if reference - date_cloture >= timedelta(days=DUREE_RETENTION_JOURS):
-            archives.append(dict(ticket))
+            archives.append(deepcopy(dict(ticket)))
     return archives
 
 
-def est_jour_ouvre(jour: date, jours_feries: frozenset[date] = JOURS_FERIES_MAROC) -> bool:
-    """Indique si une date appartient à une journée ouvrée marocaine."""
-    return jour.weekday() < 5 and jour not in jours_feries
+def est_jour_ouvre(jour: date, jours_feries: frozenset[date] | None = None) -> bool:
+    """Indique si une date est ouvrée.
+
+    Sans `jours_feries`, seules les fêtes civiles de l'année sont exclues.
+
+    EN: Tell whether a date is a working day.
+    Darija: wach had nhar dyal l-khedma (واش نهار خدمة).
+    """
+    feries = jours_feries_civils(jour.year) if jours_feries is None else jours_feries
+    return jour.weekday() < 5 and jour not in feries
 
 
 def calculer_heures_ouvrees(
     debut: datetime,
     fin: datetime,
-    jours_feries: frozenset[date] = JOURS_FERIES_MAROC,
+    jours_feries: frozenset[date] | None = None,
 ) -> float:
-    """Calcule les heures ouvrées entre deux instants, hors jours fériés."""
+    """Calcule les heures ouvrées entre deux instants, hors jours fériés.
+
+    EN: Count business hours between two dates.
+    Darija: 7sab sway3 dyal l-khedma (حساب ساعات الخدمة).
+    """
     if fin < debut:
         raise ValueError("fin doit être postérieure ou égale à debut")
     total = 0.0
@@ -279,7 +342,11 @@ def calculer_heures_ouvrees(
 
 
 def calculer_delai_sla_heures(priorite: str, client_vip: bool = False) -> int:
-    """Applique la moitié du SLA VIP, avec une borne minimale d'une heure."""
+    """Applique la moitié du SLA VIP, avec une borne minimale d'une heure.
+
+    EN: Get the SLA delay in hours by priority, halved for VIP customers.
+    Darija: ch7al l-ajal SLA 7seb l-priorité (شحال أجل SLA).
+    """
     if priorite not in SLA_HEURES_PAR_PRIORITE:
         raise ValueError("priorité inconnue")
     delai = SLA_HEURES_PAR_PRIORITE[priorite]
@@ -289,9 +356,13 @@ def calculer_delai_sla_heures(priorite: str, client_vip: bool = False) -> int:
 def calculer_echeance_sla(
     debut: datetime,
     heures: int,
-    jours_feries: frozenset[date] = JOURS_FERIES_MAROC,
+    jours_feries: frozenset[date] | None = None,
 ) -> datetime:
-    """Ajoute un nombre d'heures ouvrées à un instant de départ."""
+    """Ajoute un nombre d'heures ouvrées à un instant de départ.
+
+    EN: Compute the SLA deadline.
+    Darija: imta kaysali l-ajal SLA (إمتى كيسالي الأجل).
+    """
     if heures < 0:
         raise ValueError("heures ne peut pas être négatif")
     courant = debut
@@ -322,15 +393,20 @@ def evaluer_etat_sla(
     priorite: str,
     statut: str,
     client_vip: bool = False,
+    jours_feries: frozenset[date] | None = None,
 ) -> str:
-    """Retourne OK, ALERTE_80PCT, DEPASSE ou GELE."""
+    """Retourne OK, ALERTE_80PCT, DEPASSE ou GELE.
+
+    EN: Evaluate the SLA status: on time, warning, breached or paused.
+    Darija: wach l-ajal SLA fat (واش فات أجل SLA).
+    """
     if statut == "en_attente_client":
         return "GELE"
     delai = calculer_delai_sla_heures(priorite, client_vip)
-    ecoule = calculer_heures_ouvrees(debut, maintenant)
+    ecoule = calculer_heures_ouvrees(debut, maintenant, jours_feries)
     if ecoule >= delai:
         return "DEPASSE"
-    if ecoule >= delai * 0.8:
+    if ecoule >= delai * SEUIL_ALERTE_SLA:
         return "ALERTE_80PCT"
     return "OK"
 
@@ -339,10 +415,14 @@ def filtrer_agents_disponibles(
     agents: Iterable[AgentSupport],
     categorie: str | None = None,
 ) -> list[AgentSupport]:
-    """Filtre les agents actifs et, si demandé, compétents dans une catégorie."""
+    """Filtre les agents actifs et, si demandé, compétents dans une catégorie.
+
+    EN: Filter the available support agents.
+    Darija: chkoun l-agents disponibles (الموظفين المتاحين).
+    """
     resultat = []
     for agent in agents:
-        if not agent.disponible:
+        if not agent.disponible or agent.tickets_ouverts >= agent.capacite_max:
             continue
         if categorie and categorie not in agent.competences:
             continue
@@ -351,12 +431,16 @@ def filtrer_agents_disponibles(
 
 
 def calculer_score_adequation(agent: AgentSupport, ticket: Mapping[str, Any]) -> int:
-    """Score compétence 50, langue 20 et charge libre jusqu'à 30."""
+    """Score compétence 50, langue 20 et charge libre jusqu'à 30.
+
+    EN: Score how well an agent matches a ticket.
+    Darija: score dyal l-agent m3a ticket (تنقيط الموظف).
+    """
     categorie = str(ticket.get("categorie", "general"))
     langue = str(ticket.get("langue", "FR")).upper()
     score = 50 if categorie in agent.competences else 0
     score += 20 if langue in {code.upper() for code in agent.langues} else 0
-    score += max(0, 30 - min(agent.tickets_ouverts, 30))
+    score += max(0, 30 - max(0, agent.tickets_ouverts))
     return score
 
 
@@ -364,7 +448,11 @@ def assigner_ticket_automatique(
     ticket: Mapping[str, Any],
     agents: Iterable[AgentSupport],
 ) -> AgentSupport | None:
-    """Sélectionne le meilleur agent disponible avec un ordre stable."""
+    """Sélectionne le meilleur agent disponible avec un ordre stable.
+
+    EN: Automatically assign a ticket to the best agent.
+    Darija: n3tiw ticket l l-agent l-mnasseb (توزيع التيكي على الموظف).
+    """
     candidats = filtrer_agents_disponibles(agents)
     if not candidats:
         return None
@@ -379,17 +467,25 @@ def assigner_ticket_automatique(
 
 
 def escalader_ticket(ticket: Mapping[str, Any], niveau_actuel: int) -> dict[str, Any]:
-    """Passe au niveau suivant sans dépasser N3."""
+    """Passe au niveau suivant sans dépasser N3.
+
+    EN: Escalate a ticket to the next support level.
+    Darija: ntell3ou ticket l niveau li mn ba3d (تصعيد التيكي).
+    """
     if niveau_actuel not in (1, 2, 3):
         raise ValueError("niveau doit être 1, 2 ou 3")
-    resultat = dict(ticket)
+    resultat = deepcopy(dict(ticket))
     resultat["niveau_escalade"] = min(3, niveau_actuel + 1)
     resultat["escalade_requise"] = niveau_actuel < 3
     return resultat
 
 
 def declencher_cellule_crise_p1(ticket: Mapping[str, Any]) -> dict[str, Any]:
-    """Construit une fiche de crise pour un ticket P1."""
+    """Construit une fiche de crise pour un ticket P1.
+
+    EN: Start the crisis team for a P1 incident.
+    Darija: cellule dyal crise l P1 (خلية الأزمة).
+    """
     if ticket.get("priorite") != "P1":
         raise ValueError("la cellule de crise est réservée aux P1")
     return {
@@ -401,8 +497,16 @@ def declencher_cellule_crise_p1(ticket: Mapping[str, Any]) -> dict[str, Any]:
     }
 
 
-def determiner_circuit_approbation(montant: float) -> str:
-    """Retourne N1 sous 1000 MAD, N2 sous 5000, Direction sinon."""
+def determiner_circuit_approbation(montant: float | Decimal) -> str:
+    """Retourne N1 sous 1000 MAD, N2 sous 5000, DIRECTION sinon.
+
+    EN: Choose who must approve a refund amount.
+    Darija: chkoun khasso ywafeq 3la l-montant (شكون خاصو يوافق على المبلغ).
+    """
+    if isinstance(montant, bool) or not isinstance(montant, (int, float, Decimal)):
+        raise TypeError("montant numérique attendu")
+    if not math.isfinite(montant):
+        raise ValueError("montant fini attendu")
     if montant < 0:
         raise ValueError("montant ne peut pas être négatif")
     if montant < 1000:
@@ -417,12 +521,35 @@ def verifier_separation_pouvoirs(
     approbateur: str,
     montant: float,
 ) -> tuple[bool, str]:
-    """Empêche l'auto-approbation et exige le niveau correspondant."""
-    if not createur or not approbateur:
+    """Empêche l'auto-approbation et indique le circuit requis.
+
+    EN: Forbid approving your own request.
+    Darija: mamnou3 twafeq 3la talab dyalek (منع الموافقة الذاتية).
+    """
+    if not (createur or "").strip() or not (approbateur or "").strip():
         return False, "ACTEUR_MANQUANT"
-    if createur == approbateur:
+    if createur.strip().casefold() == approbateur.strip().casefold():
         return False, "AUTO_APPROBATION_INTERDITE"
     return True, determiner_circuit_approbation(montant)
+
+
+MESSAGES_NOTIFICATION = {
+    "FR": {
+        "cloture": "Le ticket {ticket_id} est clôturé.",
+        "sla": "Le délai SLA du ticket {ticket_id} approche.",
+        "assignation": "Le ticket {ticket_id} vous est attribué.",
+    },
+    "EN": {
+        "cloture": "Ticket {ticket_id} has been closed.",
+        "sla": "The SLA deadline for ticket {ticket_id} is approaching.",
+        "assignation": "Ticket {ticket_id} has been assigned to you.",
+    },
+    "DARIJA": {
+        "cloture": "Ticket {ticket_id} tsed.",
+        "sla": "L'ajal SLA dyal ticket {ticket_id} qrib.",
+        "assignation": "Ticket {ticket_id} twsel lik.",
+    },
+}
 
 
 def rendre_template_notification(
@@ -430,38 +557,29 @@ def rendre_template_notification(
     langue: str,
     contexte: Mapping[str, Any],
 ) -> str:
-    """Rend une notification localisée à partir d'un jeu de modèles fixe."""
+    """Rend une notification localisée à partir d'un jeu de modèles fixe.
+
+    EN: Render a notification message in the user's language.
+    Darija: message dyal notification (رسالة الإشعار).
+    """
     code = langue.upper()
-    messages = {
-        "FR": {
-            "cloture": "Le ticket {ticket_id} est clôturé.",
-            "sla": "Le délai SLA du ticket {ticket_id} approche.",
-            "assignation": "Le ticket {ticket_id} vous est attribué.",
-        },
-        "EN": {
-            "cloture": "Ticket {ticket_id} has been closed.",
-            "sla": "The SLA deadline for ticket {ticket_id} is approaching.",
-            "assignation": "Ticket {ticket_id} has been assigned to you.",
-        },
-        "DARIJA": {
-            "cloture": "Ticket {ticket_id} tsed.",
-            "sla": "L'ajal SLA dyal ticket {ticket_id} qrib.",
-            "assignation": "Ticket {ticket_id} twsel lik.",
-        },
-    }
-    if code not in messages or evenement not in messages[code]:
+    if code not in MESSAGES_NOTIFICATION or evenement not in MESSAGES_NOTIFICATION[code]:
         raise ValueError("événement ou langue non pris en charge")
     ticket_id = contexte.get("ticket_id")
-    if not ticket_id:
+    if ticket_id is None or ticket_id == "":
         raise ValueError("ticket_id obligatoire")
-    return messages[code][evenement].format(ticket_id=ticket_id)
+    return MESSAGES_NOTIFICATION[code][evenement].format(ticket_id=ticket_id)
 
 
 def verifier_quota_notifications(
     envoyees: int,
     limite: int = 100,
 ) -> bool:
-    """Indique si un nouvel envoi reste dans le quota."""
+    """Indique si un nouvel envoi reste dans le quota.
+
+    EN: Check the notification sending limit.
+    Darija: ch7al mn notification mazal nqdro nsifto (حد الإشعارات).
+    """
     if envoyees < 0 or limite < 0:
         raise ValueError("les compteurs ne peuvent pas être négatifs")
     return envoyees < limite
@@ -474,7 +592,11 @@ def ajouter_evenement_audit_chaine(
     reference: str,
     horodatage: datetime | None = None,
 ) -> dict[str, Any]:
-    """Crée un événement dont l'empreinte inclut la précédente empreinte."""
+    """Crée un événement dont l'empreinte inclut la précédente empreinte.
+
+    EN: Append an event to the hash-chained audit log.
+    Darija: nzido événement f l-journal dyal audit (سجل التدقيق).
+    """
     precedent = str(evenements[-1].get("empreinte", "")) if evenements else "GENESIS"
     contenu = {
         "horodatage": (horodatage or datetime.now()).isoformat(timespec="seconds"),
@@ -488,8 +610,18 @@ def ajouter_evenement_audit_chaine(
     return contenu
 
 
-def verifier_integrite_audit(evenements: Sequence[Mapping[str, Any]]) -> bool:
-    """Vérifie l'enchaînement SHA-256 complet et l'absence de modification."""
+def verifier_integrite_audit(
+    evenements: Sequence[Mapping[str, Any]],
+    empreinte_finale_attendue: str | None = None,
+) -> bool:
+    """Vérifie l'enchaînement SHA-256 et l'absence de modification.
+
+    La suppression des derniers événements n'est détectée que si l'empreinte
+    finale, conservée à part, est fournie.
+
+    EN: Verify the integrity of the audit hash chain.
+    Darija: wach l-journal dyal audit tbeddel (واش تبدل سجل التدقيق).
+    """
     precedent = "GENESIS"
     for evenement in evenements:
         attendu_precedent = str(evenement.get("empreinte_precedente", ""))
@@ -500,21 +632,24 @@ def verifier_integrite_audit(evenements: Sequence[Mapping[str, Any]]) -> bool:
         if attendu_precedent != precedent or empreinte != attendu:
             return False
         precedent = empreinte
-    return True
+    return empreinte_finale_attendue in (None, precedent)
 
 
 def calculer_mttr_heures(
     tickets: Iterable[Mapping[str, Any]],
 ) -> float:
-    """Calcule le temps moyen de résolution sur les tickets complets."""
+    """Calcule le temps moyen de résolution sur les tickets complets.
+
+    EN: Compute the mean time to resolution.
+    Darija: lwe9t l-moyen bach kayt7ell ticket (متوسط وقت الحل).
+    """
     durees = []
     for ticket in tickets:
         debut, fin = ticket.get("cree_le"), ticket.get("date_cloture")
         if not debut or not fin:
             continue
-        debut_dt = debut if isinstance(debut, datetime) else datetime.fromisoformat(str(debut))
-        fin_dt = fin if isinstance(fin, datetime) else datetime.fromisoformat(str(fin))
-        if fin_dt >= debut_dt:
+        debut_dt, fin_dt = _lire_date(debut), _lire_date(fin)
+        if debut_dt is not None and fin_dt is not None and fin_dt >= debut_dt:
             durees.append((fin_dt - debut_dt).total_seconds() / 3600)
     return round(sum(durees) / len(durees), 2) if durees else 0.0
 
@@ -522,7 +657,11 @@ def calculer_mttr_heures(
 def calculer_taux_respect_sla(
     evaluations: Iterable[str],
 ) -> float:
-    """Retourne la part des évaluations qui ne sont pas en dépassement."""
+    """Retourne la part des évaluations qui ne sont pas en dépassement.
+
+    EN: Compute the SLA compliance rate.
+    Darija: nisba dyal tickets li 7tarmo l-ajal (نسبة احترام الأجل).
+    """
     resultat = list(evaluations)
     if not resultat:
         return 0.0
@@ -533,7 +672,11 @@ def calculer_taux_respect_sla(
 def calculer_fcr(
     tickets: Iterable[Mapping[str, Any]],
 ) -> float:
-    """Calcule le taux de résolution au premier contact."""
+    """Calcule le taux de résolution au premier contact.
+
+    EN: Compute the first contact resolution rate.
+    Darija: nisba li t7ellat mn l-merra l-lowla (الحل من أول اتصال).
+    """
     resultat = list(tickets)
     if not resultat:
         return 0.0
@@ -545,7 +688,11 @@ def generer_rapport_mensuel_support(
     tickets: Iterable[Mapping[str, Any]],
     mois: str,
 ) -> dict[str, Any]:
-    """Produit les indicateurs mensuels sans exposer de données personnelles."""
+    """Produit les indicateurs mensuels sans exposer de données personnelles.
+
+    EN: Build the monthly support report.
+    Darija: rapport dyal ch-chher (تقرير الشهر).
+    """
     resultat = list(tickets)
     return {
         "mois": mois,
@@ -560,7 +707,11 @@ def generer_rapport_mensuel_support(
 
 
 def catalogue_resolution_par_langue(langue: str) -> dict[str, str]:
-    """Retourne des libellés de résolution adaptés à la langue demandée."""
+    """Retourne des libellés de résolution adaptés à la langue demandée.
+
+    EN: Get the resolution labels in a language.
+    Darija: smiyat dyal codes de résolution (أسماء أكواد الحل).
+    """
     libelles = {
         "FR": {
             "RES-RESOLU": "Résolu",
@@ -585,12 +736,20 @@ def catalogue_resolution_par_langue(langue: str) -> dict[str, str]:
 
 
 def valider_transition(statut_actuel: str, statut_cible: str) -> bool:
-    """Vérifie qu'une transition figure dans le graphe métier."""
+    """Vérifie qu'une transition figure dans le graphe métier.
+
+    EN: Check a ticket status change.
+    Darija: wach ymken nbeddlo statut (تبديل الحالة).
+    """
     return statut_cible in TRANSITIONS_AUTORISEES.get(statut_actuel, frozenset())
 
 
 def calculer_sla_pour_ticket(ticket: Mapping[str, Any]) -> int:
-    """Calcule le délai SLA d'un ticket en tenant compte du statut VIP."""
+    """Calcule le délai SLA d'un ticket en tenant compte du statut VIP.
+
+    EN: Get the SLA delay of one ticket.
+    Darija: ajal SLA dyal had ticket (أجل هاد التيكي).
+    """
     return calculer_delai_sla_heures(
         str(ticket.get("priorite", "")),
         bool(ticket.get("client_vip", False)),
@@ -598,7 +757,11 @@ def calculer_sla_pour_ticket(ticket: Mapping[str, Any]) -> int:
 
 
 def resumer_file_attente(tickets: Iterable[Mapping[str, Any]]) -> dict[str, int]:
-    """Compte les tickets actifs par priorité."""
+    """Compte les tickets actifs par priorité.
+
+    EN: Count open tickets by priority.
+    Darija: ch7al mn ticket ba9i mftou7 (عدد التيكيات المفتوحة).
+    """
     resultat = {priorite: 0 for priorite in SLA_HEURES_PAR_PRIORITE}
     for ticket in tickets:
         priorite = str(ticket.get("priorite", ""))
@@ -613,7 +776,11 @@ def construire_evenement_cloture(
     auteur: str,
     code_resolution: str,
 ) -> dict[str, str]:
-    """Construit le sous-document d'audit d'une clôture."""
+    """Construit le sous-document d'audit d'une clôture.
+
+    EN: Build the audit record of a closure.
+    Darija: événement dyal clôture l audit (حدث الإغلاق).
+    """
     if not ticket.get("id") or not auteur or code_resolution not in CODES_RESOLUTION:
         raise ValueError("données d'audit incomplètes")
     return {
@@ -622,581 +789,3 @@ def construire_evenement_cloture(
         "code_resolution": code_resolution,
         "action": "cloture",
     }
-
-# BEGIN GENERATED CLOTURE_REFERENCE
-REFERENTIEL_CLOTURE_GENERATED = (
-    {
-        'reference': 'CLOTURE_REFERENCE-0001',
-        'theme': 'SLA',
-        'invariant': "Contrat explicite: contrôler la frontière 1 sans perdre l'état source.",
-        'scenario': 'fixture locale 0001, lot 570; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0001.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0002',
-        'theme': 'validation',
-        'invariant': "Trace minimale: contrôler la frontière 2 sans perdre l'état source.",
-        'scenario': 'fixture locale 0002, lot 131; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0002.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0003',
-        'theme': 'audit',
-        'invariant': "Historique immuable: contrôler la frontière 3 sans perdre l'état source.",
-        'scenario': 'fixture locale 0003, lot 291; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0003.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0004',
-        'theme': 'TVA',
-        'invariant': "Historique immuable: contrôler la frontière 4 sans perdre l'état source.",
-        'scenario': 'fixture locale 0004, lot 451; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0004.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0005',
-        'theme': 'approbation',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 5 sans perdre l'état source.",
-        'scenario': 'fixture locale 0005, lot 784; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0005.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0006',
-        'theme': 'RBAC',
-        'invariant': "Contrôle indépendant: contrôler la frontière 6 sans perdre l'état source.",
-        'scenario': 'fixture locale 0006, lot 411; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0006.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0007',
-        'theme': 'import',
-        'invariant': "Trace minimale: contrôler la frontière 7 sans perdre l'état source.",
-        'scenario': 'fixture locale 0007, lot 615; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0007.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0008',
-        'theme': 'notification',
-        'invariant': "Décision reproductible: contrôler la frontière 8 sans perdre l'état source.",
-        'scenario': 'fixture locale 0008, lot 884; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0008.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0009',
-        'theme': 'SLA',
-        'invariant': "Trace minimale: contrôler la frontière 9 sans perdre l'état source.",
-        'scenario': 'fixture locale 0009, lot 778; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0009.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0010',
-        'theme': 'validation',
-        'invariant': "Explication localisée: contrôler la frontière 10 sans perdre l'état source.",
-        'scenario': 'fixture locale 0010, lot 600; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0010.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0011',
-        'theme': 'audit',
-        'invariant': "Entrée normalisée: contrôler la frontière 11 sans perdre l'état source.",
-        'scenario': 'fixture locale 0011, lot 795; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0011.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0012',
-        'theme': 'TVA',
-        'invariant': "Répétition sûre: contrôler la frontière 12 sans perdre l'état source.",
-        'scenario': 'fixture locale 0012, lot 161; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0012.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0013',
-        'theme': 'approbation',
-        'invariant': "Explication localisée: contrôler la frontière 13 sans perdre l'état source.",
-        'scenario': 'fixture locale 0013, lot 646; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0013.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0014',
-        'theme': 'RBAC',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 14 sans perdre l'état source.",
-        'scenario': 'fixture locale 0014, lot 973; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0014.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0015',
-        'theme': 'import',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 15 sans perdre l'état source.",
-        'scenario': 'fixture locale 0015, lot 882; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0015.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0016',
-        'theme': 'notification',
-        'invariant': "Échec visible: contrôler la frontière 16 sans perdre l'état source.",
-        'scenario': 'fixture locale 0016, lot 295; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0016.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0017',
-        'theme': 'SLA',
-        'invariant': "Décision reproductible: contrôler la frontière 0 sans perdre l'état source.",
-        'scenario': 'fixture locale 0017, lot 311; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0017.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0018',
-        'theme': 'validation',
-        'invariant': "Historique immuable: contrôler la frontière 1 sans perdre l'état source.",
-        'scenario': 'fixture locale 0018, lot 154; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0018.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0019',
-        'theme': 'audit',
-        'invariant': "Explication localisée: contrôler la frontière 2 sans perdre l'état source.",
-        'scenario': 'fixture locale 0019, lot 932; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0019.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0020',
-        'theme': 'TVA',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 3 sans perdre l'état source.",
-        'scenario': 'fixture locale 0020, lot 311; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0020.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0021',
-        'theme': 'approbation',
-        'invariant': "Explication localisée: contrôler la frontière 4 sans perdre l'état source.",
-        'scenario': 'fixture locale 0021, lot 918; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0021.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0022',
-        'theme': 'RBAC',
-        'invariant': "Échec visible: contrôler la frontière 5 sans perdre l'état source.",
-        'scenario': 'fixture locale 0022, lot 494; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0022.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0023',
-        'theme': 'import',
-        'invariant': "Trace minimale: contrôler la frontière 6 sans perdre l'état source.",
-        'scenario': 'fixture locale 0023, lot 341; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0023.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0024',
-        'theme': 'notification',
-        'invariant': "Décision reproductible: contrôler la frontière 7 sans perdre l'état source.",
-        'scenario': 'fixture locale 0024, lot 810; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0024.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0025',
-        'theme': 'SLA',
-        'invariant': "Limite métier: contrôler la frontière 8 sans perdre l'état source.",
-        'scenario': 'fixture locale 0025, lot 453; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0025.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0026',
-        'theme': 'validation',
-        'invariant': "Répétition sûre: contrôler la frontière 9 sans perdre l'état source.",
-        'scenario': 'fixture locale 0026, lot 108; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0026.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0027',
-        'theme': 'audit',
-        'invariant': "Décision reproductible: contrôler la frontière 10 sans perdre l'état source.",
-        'scenario': 'fixture locale 0027, lot 499; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0027.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0028',
-        'theme': 'TVA',
-        'invariant': "Contrôle indépendant: contrôler la frontière 11 sans perdre l'état source.",
-        'scenario': 'fixture locale 0028, lot 599; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0028.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0029',
-        'theme': 'approbation',
-        'invariant': "Limite métier: contrôler la frontière 12 sans perdre l'état source.",
-        'scenario': 'fixture locale 0029, lot 427; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0029.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0030',
-        'theme': 'RBAC',
-        'invariant': "Entrée normalisée: contrôler la frontière 13 sans perdre l'état source.",
-        'scenario': 'fixture locale 0030, lot 804; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0030.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0031',
-        'theme': 'import',
-        'invariant': "Historique immuable: contrôler la frontière 14 sans perdre l'état source.",
-        'scenario': 'fixture locale 0031, lot 827; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0031.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0032',
-        'theme': 'notification',
-        'invariant': "Échec visible: contrôler la frontière 15 sans perdre l'état source.",
-        'scenario': 'fixture locale 0032, lot 444; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0032.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0033',
-        'theme': 'SLA',
-        'invariant': "Répétition sûre: contrôler la frontière 16 sans perdre l'état source.",
-        'scenario': 'fixture locale 0033, lot 326; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0033.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0034',
-        'theme': 'validation',
-        'invariant': "Répétition sûre: contrôler la frontière 0 sans perdre l'état source.",
-        'scenario': 'fixture locale 0034, lot 675; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0034.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0035',
-        'theme': 'audit',
-        'invariant': "Répétition sûre: contrôler la frontière 1 sans perdre l'état source.",
-        'scenario': 'fixture locale 0035, lot 392; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0035.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0036',
-        'theme': 'TVA',
-        'invariant': "Entrée normalisée: contrôler la frontière 2 sans perdre l'état source.",
-        'scenario': 'fixture locale 0036, lot 754; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0036.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0037',
-        'theme': 'approbation',
-        'invariant': "Contrôle indépendant: contrôler la frontière 3 sans perdre l'état source.",
-        'scenario': 'fixture locale 0037, lot 782; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0037.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0038',
-        'theme': 'RBAC',
-        'invariant': "Explication localisée: contrôler la frontière 4 sans perdre l'état source.",
-        'scenario': 'fixture locale 0038, lot 437; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0038.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0039',
-        'theme': 'import',
-        'invariant': "Entrée normalisée: contrôler la frontière 5 sans perdre l'état source.",
-        'scenario': 'fixture locale 0039, lot 669; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0039.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0040',
-        'theme': 'notification',
-        'invariant': "Échec visible: contrôler la frontière 6 sans perdre l'état source.",
-        'scenario': 'fixture locale 0040, lot 805; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0040.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0041',
-        'theme': 'SLA',
-        'invariant': "Historique immuable: contrôler la frontière 7 sans perdre l'état source.",
-        'scenario': 'fixture locale 0041, lot 289; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0041.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0042',
-        'theme': 'validation',
-        'invariant': "Limite métier: contrôler la frontière 8 sans perdre l'état source.",
-        'scenario': 'fixture locale 0042, lot 444; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0042.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0043',
-        'theme': 'audit',
-        'invariant': "Entrée normalisée: contrôler la frontière 9 sans perdre l'état source.",
-        'scenario': 'fixture locale 0043, lot 101; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0043.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0044',
-        'theme': 'TVA',
-        'invariant': "Contrôle indépendant: contrôler la frontière 10 sans perdre l'état source.",
-        'scenario': 'fixture locale 0044, lot 111; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0044.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0045',
-        'theme': 'approbation',
-        'invariant': "Échec visible: contrôler la frontière 11 sans perdre l'état source.",
-        'scenario': 'fixture locale 0045, lot 864; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0045.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0046',
-        'theme': 'RBAC',
-        'invariant': "Décision reproductible: contrôler la frontière 12 sans perdre l'état source.",
-        'scenario': 'fixture locale 0046, lot 917; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0046.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0047',
-        'theme': 'import',
-        'invariant': "Trace minimale: contrôler la frontière 13 sans perdre l'état source.",
-        'scenario': 'fixture locale 0047, lot 358; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0047.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0048',
-        'theme': 'notification',
-        'invariant': "Décision reproductible: contrôler la frontière 14 sans perdre l'état source.",
-        'scenario': 'fixture locale 0048, lot 551; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0048.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0049',
-        'theme': 'SLA',
-        'invariant': "Répétition sûre: contrôler la frontière 15 sans perdre l'état source.",
-        'scenario': 'fixture locale 0049, lot 634; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0049.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0050',
-        'theme': 'validation',
-        'invariant': "Contrôle indépendant: contrôler la frontière 16 sans perdre l'état source.",
-        'scenario': 'fixture locale 0050, lot 846; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0050.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0051',
-        'theme': 'audit',
-        'invariant': "Répétition sûre: contrôler la frontière 0 sans perdre l'état source.",
-        'scenario': 'fixture locale 0051, lot 819; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0051.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0052',
-        'theme': 'TVA',
-        'invariant': "Répétition sûre: contrôler la frontière 1 sans perdre l'état source.",
-        'scenario': 'fixture locale 0052, lot 653; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0052.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0053',
-        'theme': 'approbation',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 2 sans perdre l'état source.",
-        'scenario': 'fixture locale 0053, lot 978; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0053.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0054',
-        'theme': 'RBAC',
-        'invariant': "Limite métier: contrôler la frontière 3 sans perdre l'état source.",
-        'scenario': 'fixture locale 0054, lot 385; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0054.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0055',
-        'theme': 'import',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 4 sans perdre l'état source.",
-        'scenario': 'fixture locale 0055, lot 471; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0055.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0056',
-        'theme': 'notification',
-        'invariant': "Décision reproductible: contrôler la frontière 5 sans perdre l'état source.",
-        'scenario': 'fixture locale 0056, lot 776; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0056.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0057',
-        'theme': 'SLA',
-        'invariant': "Contrôle indépendant: contrôler la frontière 6 sans perdre l'état source.",
-        'scenario': 'fixture locale 0057, lot 142; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0057.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0058',
-        'theme': 'validation',
-        'invariant': "Décision reproductible: contrôler la frontière 7 sans perdre l'état source.",
-        'scenario': 'fixture locale 0058, lot 228; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0058.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0059',
-        'theme': 'audit',
-        'invariant': "Entrée normalisée: contrôler la frontière 8 sans perdre l'état source.",
-        'scenario': 'fixture locale 0059, lot 790; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0059.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0060',
-        'theme': 'TVA',
-        'invariant': "Décision reproductible: contrôler la frontière 9 sans perdre l'état source.",
-        'scenario': 'fixture locale 0060, lot 591; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0060.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0061',
-        'theme': 'approbation',
-        'invariant': "Échec visible: contrôler la frontière 10 sans perdre l'état source.",
-        'scenario': 'fixture locale 0061, lot 625; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0061.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0062',
-        'theme': 'RBAC',
-        'invariant': "Trace minimale: contrôler la frontière 11 sans perdre l'état source.",
-        'scenario': 'fixture locale 0062, lot 312; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0062.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0063',
-        'theme': 'import',
-        'invariant': "Contrat explicite: contrôler la frontière 12 sans perdre l'état source.",
-        'scenario': 'fixture locale 0063, lot 406; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0063.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0064',
-        'theme': 'notification',
-        'invariant': "Échec visible: contrôler la frontière 13 sans perdre l'état source.",
-        'scenario': 'fixture locale 0064, lot 688; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0064.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0065',
-        'theme': 'SLA',
-        'invariant': "Contrat explicite: contrôler la frontière 14 sans perdre l'état source.",
-        'scenario': 'fixture locale 0065, lot 103; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0065.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0066',
-        'theme': 'validation',
-        'invariant': "Contrat explicite: contrôler la frontière 15 sans perdre l'état source.",
-        'scenario': 'fixture locale 0066, lot 410; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0066.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0067',
-        'theme': 'audit',
-        'invariant': "Trace minimale: contrôler la frontière 16 sans perdre l'état source.",
-        'scenario': 'fixture locale 0067, lot 343; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0067.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0068',
-        'theme': 'TVA',
-        'invariant': "Contrôle indépendant: contrôler la frontière 0 sans perdre l'état source.",
-        'scenario': 'fixture locale 0068, lot 155; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0068.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0069',
-        'theme': 'approbation',
-        'invariant': "Contrôle indépendant: contrôler la frontière 1 sans perdre l'état source.",
-        'scenario': 'fixture locale 0069, lot 597; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0069.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0070',
-        'theme': 'RBAC',
-        'invariant': "Explication localisée: contrôler la frontière 2 sans perdre l'état source.",
-        'scenario': 'fixture locale 0070, lot 223; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0070.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0071',
-        'theme': 'import',
-        'invariant': "Limite métier: contrôler la frontière 3 sans perdre l'état source.",
-        'scenario': 'fixture locale 0071, lot 546; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0071.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0072',
-        'theme': 'notification',
-        'invariant': "Limite métier: contrôler la frontière 4 sans perdre l'état source.",
-        'scenario': 'fixture locale 0072, lot 532; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0072.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0073',
-        'theme': 'SLA',
-        'invariant': "Limite métier: contrôler la frontière 5 sans perdre l'état source.",
-        'scenario': 'fixture locale 0073, lot 601; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0073.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0074',
-        'theme': 'validation',
-        'invariant': "Trace minimale: contrôler la frontière 6 sans perdre l'état source.",
-        'scenario': 'fixture locale 0074, lot 316; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0074.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0075',
-        'theme': 'audit',
-        'invariant': "Répétition sûre: contrôler la frontière 7 sans perdre l'état source.",
-        'scenario': 'fixture locale 0075, lot 613; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0075.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0076',
-        'theme': 'TVA',
-        'invariant': "Trace minimale: contrôler la frontière 8 sans perdre l'état source.",
-        'scenario': 'fixture locale 0076, lot 359; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0076.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0077',
-        'theme': 'approbation',
-        'invariant': "Décision reproductible: contrôler la frontière 9 sans perdre l'état source.",
-        'scenario': 'fixture locale 0077, lot 636; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0077.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0078',
-        'theme': 'RBAC',
-        'invariant': "Explication localisée: contrôler la frontière 10 sans perdre l'état source.",
-        'scenario': 'fixture locale 0078, lot 574; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0078.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0079',
-        'theme': 'import',
-        'invariant': "Décision reproductible: contrôler la frontière 11 sans perdre l'état source.",
-        'scenario': 'fixture locale 0079, lot 212; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0079.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0080',
-        'theme': 'notification',
-        'invariant': "Contrôle indépendant: contrôler la frontière 12 sans perdre l'état source.",
-        'scenario': 'fixture locale 0080, lot 373; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0080.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0081',
-        'theme': 'SLA',
-        'invariant': "Compatibilité de rôle: contrôler la frontière 13 sans perdre l'état source.",
-        'scenario': 'fixture locale 0081, lot 320; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0081.',
-    },
-    {
-        'reference': 'CLOTURE_REFERENCE-0082',
-        'theme': 'validation',
-        'invariant': "Trace minimale: contrôler la frontière 14 sans perdre l'état source.",
-        'scenario': 'fixture locale 0082, lot 722; rôle et langue consignés.',
-        'verification': 'attendu documenté, résultat comparé, preuve expurgée et référence CLOTURE_REFERENCE-0082.',
-    },
-)

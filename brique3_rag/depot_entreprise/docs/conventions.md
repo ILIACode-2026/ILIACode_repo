@@ -1,3201 +1,488 @@
-# Conventions techniques et métier AtlasCorp
-
-Référentiel fictif pour les exercices de la Brique 3. Les nombres et identifiants sont des règles de démonstration, pas des procédures d'une entreprise réelle.
-
-## 01. Principes d'ingénierie et responsabilité
-
-**Référence:** `POL-001` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « principes d'ingénierie et responsabilité » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** décrire la précondition avant l'action; refuser les états incomplets avec une erreur traçable.
-
-### Règles opérationnelles
-1. **Contrat explicite — POL-001-01.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `14` du jeu de données `POL-001`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T01`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-2. **Entrée normalisée — POL-001-02.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `90` du jeu de données `POL-001`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T02`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-3. **Décision reproductible — POL-001-03.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `15` du jeu de données `POL-001`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T03`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-4. **Trace minimale — POL-001-04.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `20` du jeu de données `POL-001`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T04`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-5. **Contrôle indépendant — POL-001-05.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `25` du jeu de données `POL-001`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T05`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-6. **Limite métier — POL-001-06.**
-   Contexte: la règle porte sur principes d'ingénierie et responsabilité et le seuil de référence `30` du jeu de données `POL-001`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-001-T06`.
-   Exemple FR: « Principes d'ingénierie et responsabilité — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-001` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-001`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si principes d'ingénierie et responsabilité échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is principes d'ingénierie et responsabilité verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 02. Nommage métier en français
-
-**Référence:** `POL-002` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « nommage métier en français » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** traiter espaces et casse au point d'entrée; garder la valeur d'origine dans l'audit si elle est utile.
-
-### Règles opérationnelles
-1. **Entrée normalisée — POL-002-01.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `14` du jeu de données `POL-002`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T01`.
-   Exemple FR: « Nommage métier en français — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-2. **Décision reproductible — POL-002-02.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `90` du jeu de données `POL-002`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T02`.
-   Exemple FR: « Nommage métier en français — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-3. **Trace minimale — POL-002-03.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `15` du jeu de données `POL-002`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T03`.
-   Exemple FR: « Nommage métier en français — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-4. **Contrôle indépendant — POL-002-04.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `20` du jeu de données `POL-002`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T04`.
-   Exemple FR: « Nommage métier en français — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-5. **Limite métier — POL-002-05.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `25` du jeu de données `POL-002`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T05`.
-   Exemple FR: « Nommage métier en français — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-6. **Échec visible — POL-002-06.**
-   Contexte: la règle porte sur nommage métier en français et le seuil de référence `30` du jeu de données `POL-002`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-002-T06`.
-   Exemple FR: « Nommage métier en français — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-002` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-002`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si nommage métier en français échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is nommage métier en français verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 03. Architecture tickets et facturation
-
-**Référence:** `POL-003` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « architecture tickets et facturation » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fixer horodatage et jeu de données dans le test; éviter les dépendances à l'heure ou à la locale de la machine.
-
-### Règles opérationnelles
-1. **Décision reproductible — POL-003-01.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `14` du jeu de données `POL-003`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T01`.
-   Exemple FR: « Architecture tickets et facturation — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-2. **Trace minimale — POL-003-02.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `90` du jeu de données `POL-003`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T02`.
-   Exemple FR: « Architecture tickets et facturation — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-3. **Contrôle indépendant — POL-003-03.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `15` du jeu de données `POL-003`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T03`.
-   Exemple FR: « Architecture tickets et facturation — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-4. **Limite métier — POL-003-04.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `20` du jeu de données `POL-003`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T04`.
-   Exemple FR: « Architecture tickets et facturation — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-5. **Échec visible — POL-003-05.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `25` du jeu de données `POL-003`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T05`.
-   Exemple FR: « Architecture tickets et facturation — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-6. **Répétition sûre — POL-003-06.**
-   Contexte: la règle porte sur architecture tickets et facturation et le seuil de référence `30` du jeu de données `POL-003`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-003-T06`.
-   Exemple FR: « Architecture tickets et facturation — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-003` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-003`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si architecture tickets et facturation échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is architecture tickets et facturation verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 04. Cycle de vie du ticket
-
-**Référence:** `POL-004` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « cycle de vie du ticket » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** associer l'action à une référence de ticket; ne jamais copier de secret ou de donnée personnelle dans le journal.
-
-### Règles opérationnelles
-1. **Trace minimale — POL-004-01.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `14` du jeu de données `POL-004`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T01`.
-   Exemple FR: « Cycle de vie du ticket — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-2. **Contrôle indépendant — POL-004-02.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `90` du jeu de données `POL-004`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T02`.
-   Exemple FR: « Cycle de vie du ticket — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-3. **Limite métier — POL-004-03.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `15` du jeu de données `POL-004`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T03`.
-   Exemple FR: « Cycle de vie du ticket — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-4. **Échec visible — POL-004-04.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `20` du jeu de données `POL-004`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T04`.
-   Exemple FR: « Cycle de vie du ticket — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-5. **Répétition sûre — POL-004-05.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `25` du jeu de données `POL-004`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T05`.
-   Exemple FR: « Cycle de vie du ticket — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-6. **Compatibilité de rôle — POL-004-06.**
-   Contexte: la règle porte sur cycle de vie du ticket et le seuil de référence `30` du jeu de données `POL-004`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-004-T06`.
-   Exemple FR: « Cycle de vie du ticket — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-004` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-004`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si cycle de vie du ticket échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is cycle de vie du ticket verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 05. Priorités et délais SLA
-
-**Référence:** `POL-005` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « priorités et délais sla » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** faire vérifier le résultat par une règle distincte; conserver la preuve et l'identifiant de corrélation.
-
-### Règles opérationnelles
-1. **Contrôle indépendant — POL-005-01.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `14` du jeu de données `POL-005`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T01`.
-   Exemple FR: « Priorités et délais SLA — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-2. **Limite métier — POL-005-02.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `90` du jeu de données `POL-005`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T02`.
-   Exemple FR: « Priorités et délais SLA — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-3. **Échec visible — POL-005-03.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `15` du jeu de données `POL-005`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T03`.
-   Exemple FR: « Priorités et délais SLA — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-4. **Répétition sûre — POL-005-04.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `20` du jeu de données `POL-005`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T04`.
-   Exemple FR: « Priorités et délais SLA — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-5. **Compatibilité de rôle — POL-005-05.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `25` du jeu de données `POL-005`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T05`.
-   Exemple FR: « Priorités et délais SLA — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-6. **Explication localisée — POL-005-06.**
-   Contexte: la règle porte sur priorités et délais sla et le seuil de référence `30` du jeu de données `POL-005`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-005-T06`.
-   Exemple FR: « Priorités et délais SLA — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-005` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-005`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si priorités et délais sla échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is priorités et délais sla verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 06. Calendrier ouvré marocain
-
-**Référence:** `POL-006` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « calendrier ouvré marocain » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester les valeurs juste avant et après le seuil; documenter la borne incluse ou exclue.
-
-### Règles opérationnelles
-1. **Limite métier — POL-006-01.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `14` du jeu de données `POL-006`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T01`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-2. **Échec visible — POL-006-02.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `90` du jeu de données `POL-006`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T02`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-3. **Répétition sûre — POL-006-03.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `15` du jeu de données `POL-006`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T03`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-4. **Compatibilité de rôle — POL-006-04.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `20` du jeu de données `POL-006`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T04`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-5. **Explication localisée — POL-006-05.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `25` du jeu de données `POL-006`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T05`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-6. **Historique immuable — POL-006-06.**
-   Contexte: la règle porte sur calendrier ouvré marocain et le seuil de référence `30` du jeu de données `POL-006`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-006-T06`.
-   Exemple FR: « Calendrier ouvré marocain — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-006` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-006`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si calendrier ouvré marocain échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is calendrier ouvré marocain verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 07. Traitement des clients VIP
-
-**Référence:** `POL-007` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « traitement des clients vip » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** retourner une erreur explicite plutôt qu'un succès par défaut; ne pas masquer un défaut derrière une valeur de repli.
-
-### Règles opérationnelles
-1. **Échec visible — POL-007-01.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `14` du jeu de données `POL-007`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T01`.
-   Exemple FR: « Traitement des clients VIP — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-2. **Répétition sûre — POL-007-02.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `90` du jeu de données `POL-007`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T02`.
-   Exemple FR: « Traitement des clients VIP — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-3. **Compatibilité de rôle — POL-007-03.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `15` du jeu de données `POL-007`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T03`.
-   Exemple FR: « Traitement des clients VIP — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-4. **Explication localisée — POL-007-04.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `20` du jeu de données `POL-007`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T04`.
-   Exemple FR: « Traitement des clients VIP — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-5. **Historique immuable — POL-007-05.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `25` du jeu de données `POL-007`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T05`.
-   Exemple FR: « Traitement des clients VIP — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-6. **Contrat explicite — POL-007-06.**
-   Contexte: la règle porte sur traitement des clients vip et le seuil de référence `30` du jeu de données `POL-007`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-007-T06`.
-   Exemple FR: « Traitement des clients VIP — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-007` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-007`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si traitement des clients vip échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is traitement des clients vip verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 08. Transitions de statut autorisées
-
-**Référence:** `POL-008` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « transitions de statut autorisées » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester deux exécutions du même scénario; préserver l'idempotence et l'état initial.
-
-### Règles opérationnelles
-1. **Répétition sûre — POL-008-01.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `14` du jeu de données `POL-008`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T01`.
-   Exemple FR: « Transitions de statut autorisées — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-2. **Compatibilité de rôle — POL-008-02.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `90` du jeu de données `POL-008`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T02`.
-   Exemple FR: « Transitions de statut autorisées — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-3. **Explication localisée — POL-008-03.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `15` du jeu de données `POL-008`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T03`.
-   Exemple FR: « Transitions de statut autorisées — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-4. **Historique immuable — POL-008-04.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `20` du jeu de données `POL-008`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T04`.
-   Exemple FR: « Transitions de statut autorisées — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-5. **Contrat explicite — POL-008-05.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `25` du jeu de données `POL-008`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T05`.
-   Exemple FR: « Transitions de statut autorisées — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-6. **Entrée normalisée — POL-008-06.**
-   Contexte: la règle porte sur transitions de statut autorisées et le seuil de référence `30` du jeu de données `POL-008`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-008-T06`.
-   Exemple FR: « Transitions de statut autorisées — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-008` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-008`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si transitions de statut autorisées échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is transitions de statut autorisées verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 09. Réouverture et rétention
-
-**Référence:** `POL-009` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « réouverture et rétention » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** vérifier le rôle nécessaire à l'opération; refuser une opération sans privilège minimal.
-
-### Règles opérationnelles
-1. **Compatibilité de rôle — POL-009-01.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `14` du jeu de données `POL-009`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T01`.
-   Exemple FR: « Réouverture et rétention — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-2. **Explication localisée — POL-009-02.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `90` du jeu de données `POL-009`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T02`.
-   Exemple FR: « Réouverture et rétention — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-3. **Historique immuable — POL-009-03.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `15` du jeu de données `POL-009`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T03`.
-   Exemple FR: « Réouverture et rétention — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-4. **Contrat explicite — POL-009-04.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `20` du jeu de données `POL-009`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T04`.
-   Exemple FR: « Réouverture et rétention — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-5. **Entrée normalisée — POL-009-05.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `25` du jeu de données `POL-009`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T05`.
-   Exemple FR: « Réouverture et rétention — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-6. **Décision reproductible — POL-009-06.**
-   Contexte: la règle porte sur réouverture et rétention et le seuil de référence `30` du jeu de données `POL-009`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-009-T06`.
-   Exemple FR: « Réouverture et rétention — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-009` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-009`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si réouverture et rétention échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is réouverture et rétention verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 10. Assignation et compétences
-
-**Référence:** `POL-010` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « assignation et compétences » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fournir une réponse FR, EN ou Darija; conserver les codes d'erreur indépendants de la langue.
-
-### Règles opérationnelles
-1. **Explication localisée — POL-010-01.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `14` du jeu de données `POL-010`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T01`.
-   Exemple FR: « Assignation et compétences — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-2. **Historique immuable — POL-010-02.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `90` du jeu de données `POL-010`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T02`.
-   Exemple FR: « Assignation et compétences — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-3. **Contrat explicite — POL-010-03.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `15` du jeu de données `POL-010`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T03`.
-   Exemple FR: « Assignation et compétences — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-4. **Entrée normalisée — POL-010-04.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `20` du jeu de données `POL-010`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T04`.
-   Exemple FR: « Assignation et compétences — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-5. **Décision reproductible — POL-010-05.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `25` du jeu de données `POL-010`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T05`.
-   Exemple FR: « Assignation et compétences — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-6. **Trace minimale — POL-010-06.**
-   Contexte: la règle porte sur assignation et compétences et le seuil de référence `30` du jeu de données `POL-010`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-010-T06`.
-   Exemple FR: « Assignation et compétences — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-010` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-010`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si assignation et compétences échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is assignation et compétences verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 11. Escalade N1 N2 N3
-
-**Référence:** `POL-011` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « escalade n1 n2 n3 » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** ajouter un événement au lieu d'écraser l'ancien; lier les entrées consécutives par une empreinte.
-
-### Règles opérationnelles
-1. **Historique immuable — POL-011-01.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `14` du jeu de données `POL-011`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T01`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-2. **Contrat explicite — POL-011-02.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `90` du jeu de données `POL-011`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T02`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-3. **Entrée normalisée — POL-011-03.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `15` du jeu de données `POL-011`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T03`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-4. **Décision reproductible — POL-011-04.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `20` du jeu de données `POL-011`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T04`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-5. **Trace minimale — POL-011-05.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `25` du jeu de données `POL-011`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T05`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-6. **Contrôle indépendant — POL-011-06.**
-   Contexte: la règle porte sur escalade n1 n2 n3 et le seuil de référence `30` du jeu de données `POL-011`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-011-T06`.
-   Exemple FR: « Escalade N1 N2 N3 — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-011` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-011`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si escalade n1 n2 n3 échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is escalade n1 n2 n3 verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 12. Séparation des pouvoirs
-
-**Référence:** `POL-012` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « séparation des pouvoirs » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** décrire la précondition avant l'action; refuser les états incomplets avec une erreur traçable.
-
-### Règles opérationnelles
-1. **Contrat explicite — POL-012-01.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `14` du jeu de données `POL-012`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T01`.
-   Exemple FR: « Séparation des pouvoirs — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-2. **Entrée normalisée — POL-012-02.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `90` du jeu de données `POL-012`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T02`.
-   Exemple FR: « Séparation des pouvoirs — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-3. **Décision reproductible — POL-012-03.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `15` du jeu de données `POL-012`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T03`.
-   Exemple FR: « Séparation des pouvoirs — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-4. **Trace minimale — POL-012-04.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `20` du jeu de données `POL-012`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T04`.
-   Exemple FR: « Séparation des pouvoirs — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-5. **Contrôle indépendant — POL-012-05.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `25` du jeu de données `POL-012`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T05`.
-   Exemple FR: « Séparation des pouvoirs — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-6. **Limite métier — POL-012-06.**
-   Contexte: la règle porte sur séparation des pouvoirs et le seuil de référence `30` du jeu de données `POL-012`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-012-T06`.
-   Exemple FR: « Séparation des pouvoirs — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-012` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-012`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si séparation des pouvoirs échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is séparation des pouvoirs verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 13. Approbation des remboursements
-
-**Référence:** `POL-013` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « approbation des remboursements » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** traiter espaces et casse au point d'entrée; garder la valeur d'origine dans l'audit si elle est utile.
-
-### Règles opérationnelles
-1. **Entrée normalisée — POL-013-01.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `14` du jeu de données `POL-013`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T01`.
-   Exemple FR: « Approbation des remboursements — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-2. **Décision reproductible — POL-013-02.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `90` du jeu de données `POL-013`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T02`.
-   Exemple FR: « Approbation des remboursements — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-3. **Trace minimale — POL-013-03.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `15` du jeu de données `POL-013`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T03`.
-   Exemple FR: « Approbation des remboursements — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-4. **Contrôle indépendant — POL-013-04.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `20` du jeu de données `POL-013`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T04`.
-   Exemple FR: « Approbation des remboursements — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-5. **Limite métier — POL-013-05.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `25` du jeu de données `POL-013`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T05`.
-   Exemple FR: « Approbation des remboursements — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-6. **Échec visible — POL-013-06.**
-   Contexte: la règle porte sur approbation des remboursements et le seuil de référence `30` du jeu de données `POL-013`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-013-T06`.
-   Exemple FR: « Approbation des remboursements — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-013` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-013`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si approbation des remboursements échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is approbation des remboursements verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 14. Notifications multilingues
-
-**Référence:** `POL-014` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « notifications multilingues » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fixer horodatage et jeu de données dans le test; éviter les dépendances à l'heure ou à la locale de la machine.
-
-### Règles opérationnelles
-1. **Décision reproductible — POL-014-01.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `14` du jeu de données `POL-014`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T01`.
-   Exemple FR: « Notifications multilingues — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-2. **Trace minimale — POL-014-02.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `90` du jeu de données `POL-014`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T02`.
-   Exemple FR: « Notifications multilingues — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-3. **Contrôle indépendant — POL-014-03.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `15` du jeu de données `POL-014`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T03`.
-   Exemple FR: « Notifications multilingues — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-4. **Limite métier — POL-014-04.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `20` du jeu de données `POL-014`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T04`.
-   Exemple FR: « Notifications multilingues — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-5. **Échec visible — POL-014-05.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `25` du jeu de données `POL-014`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T05`.
-   Exemple FR: « Notifications multilingues — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-6. **Répétition sûre — POL-014-06.**
-   Contexte: la règle porte sur notifications multilingues et le seuil de référence `30` du jeu de données `POL-014`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-014-T06`.
-   Exemple FR: « Notifications multilingues — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-014` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-014`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si notifications multilingues échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is notifications multilingues verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 15. Quota et délivrabilité
-
-**Référence:** `POL-015` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « quota et délivrabilité » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** associer l'action à une référence de ticket; ne jamais copier de secret ou de donnée personnelle dans le journal.
-
-### Règles opérationnelles
-1. **Trace minimale — POL-015-01.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `14` du jeu de données `POL-015`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T01`.
-   Exemple FR: « Quota et délivrabilité — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-2. **Contrôle indépendant — POL-015-02.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `90` du jeu de données `POL-015`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T02`.
-   Exemple FR: « Quota et délivrabilité — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-3. **Limite métier — POL-015-03.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `15` du jeu de données `POL-015`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T03`.
-   Exemple FR: « Quota et délivrabilité — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-4. **Échec visible — POL-015-04.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `20` du jeu de données `POL-015`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T04`.
-   Exemple FR: « Quota et délivrabilité — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-5. **Répétition sûre — POL-015-05.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `25` du jeu de données `POL-015`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T05`.
-   Exemple FR: « Quota et délivrabilité — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-6. **Compatibilité de rôle — POL-015-06.**
-   Contexte: la règle porte sur quota et délivrabilité et le seuil de référence `30` du jeu de données `POL-015`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-015-T06`.
-   Exemple FR: « Quota et délivrabilité — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-015` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-015`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si quota et délivrabilité échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is quota et délivrabilité verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 16. Traçabilité SHA-256
-
-**Référence:** `POL-016` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « traçabilité sha-256 » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** faire vérifier le résultat par une règle distincte; conserver la preuve et l'identifiant de corrélation.
-
-### Règles opérationnelles
-1. **Contrôle indépendant — POL-016-01.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `14` du jeu de données `POL-016`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T01`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-2. **Limite métier — POL-016-02.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `90` du jeu de données `POL-016`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T02`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-3. **Échec visible — POL-016-03.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `15` du jeu de données `POL-016`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T03`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-4. **Répétition sûre — POL-016-04.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `20` du jeu de données `POL-016`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T04`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-5. **Compatibilité de rôle — POL-016-05.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `25` du jeu de données `POL-016`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T05`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-6. **Explication localisée — POL-016-06.**
-   Contexte: la règle porte sur traçabilité sha-256 et le seuil de référence `30` du jeu de données `POL-016`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-016-T06`.
-   Exemple FR: « Traçabilité SHA-256 — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-016` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-016`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si traçabilité sha-256 échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is traçabilité sha-256 verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 17. Journal comptable CGNC
-
-**Référence:** `POL-017` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « journal comptable cgnc » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester les valeurs juste avant et après le seuil; documenter la borne incluse ou exclue.
-
-### Règles opérationnelles
-1. **Limite métier — POL-017-01.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `14` du jeu de données `POL-017`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T01`.
-   Exemple FR: « Journal comptable CGNC — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-2. **Échec visible — POL-017-02.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `90` du jeu de données `POL-017`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T02`.
-   Exemple FR: « Journal comptable CGNC — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-3. **Répétition sûre — POL-017-03.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `15` du jeu de données `POL-017`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T03`.
-   Exemple FR: « Journal comptable CGNC — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-4. **Compatibilité de rôle — POL-017-04.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `20` du jeu de données `POL-017`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T04`.
-   Exemple FR: « Journal comptable CGNC — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-5. **Explication localisée — POL-017-05.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `25` du jeu de données `POL-017`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T05`.
-   Exemple FR: « Journal comptable CGNC — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-6. **Historique immuable — POL-017-06.**
-   Contexte: la règle porte sur journal comptable cgnc et le seuil de référence `30` du jeu de données `POL-017`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-017-T06`.
-   Exemple FR: « Journal comptable CGNC — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-017` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-017`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si journal comptable cgnc échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is journal comptable cgnc verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 18. Précision financière Decimal
-
-**Référence:** `POL-018` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « précision financière decimal » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** retourner une erreur explicite plutôt qu'un succès par défaut; ne pas masquer un défaut derrière une valeur de repli.
-
-### Règles opérationnelles
-1. **Échec visible — POL-018-01.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `14` du jeu de données `POL-018`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T01`.
-   Exemple FR: « Précision financière Decimal — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-2. **Répétition sûre — POL-018-02.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `90` du jeu de données `POL-018`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T02`.
-   Exemple FR: « Précision financière Decimal — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-3. **Compatibilité de rôle — POL-018-03.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `15` du jeu de données `POL-018`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T03`.
-   Exemple FR: « Précision financière Decimal — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-4. **Explication localisée — POL-018-04.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `20` du jeu de données `POL-018`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T04`.
-   Exemple FR: « Précision financière Decimal — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-5. **Historique immuable — POL-018-05.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `25` du jeu de données `POL-018`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T05`.
-   Exemple FR: « Précision financière Decimal — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-6. **Contrat explicite — POL-018-06.**
-   Contexte: la règle porte sur précision financière decimal et le seuil de référence `30` du jeu de données `POL-018`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-018-T06`.
-   Exemple FR: « Précision financière Decimal — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-018` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-018`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si précision financière decimal échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is précision financière decimal verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 19. Grille TVA pédagogique
-
-**Référence:** `POL-019` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « grille tva pédagogique » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester deux exécutions du même scénario; préserver l'idempotence et l'état initial.
-
-### Règles opérationnelles
-1. **Répétition sûre — POL-019-01.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `14` du jeu de données `POL-019`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T01`.
-   Exemple FR: « Grille TVA pédagogique — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-2. **Compatibilité de rôle — POL-019-02.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `90` du jeu de données `POL-019`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T02`.
-   Exemple FR: « Grille TVA pédagogique — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-3. **Explication localisée — POL-019-03.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `15` du jeu de données `POL-019`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T03`.
-   Exemple FR: « Grille TVA pédagogique — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-4. **Historique immuable — POL-019-04.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `20` du jeu de données `POL-019`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T04`.
-   Exemple FR: « Grille TVA pédagogique — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-5. **Contrat explicite — POL-019-05.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `25` du jeu de données `POL-019`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T05`.
-   Exemple FR: « Grille TVA pédagogique — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-6. **Entrée normalisée — POL-019-06.**
-   Contexte: la règle porte sur grille tva pédagogique et le seuil de référence `30` du jeu de données `POL-019`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-019-T06`.
-   Exemple FR: « Grille TVA pédagogique — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-019` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-019`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si grille tva pédagogique échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is grille tva pédagogique verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 20. Remises et fidélité
-
-**Référence:** `POL-020` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « remises et fidélité » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** vérifier le rôle nécessaire à l'opération; refuser une opération sans privilège minimal.
-
-### Règles opérationnelles
-1. **Compatibilité de rôle — POL-020-01.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `14` du jeu de données `POL-020`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T01`.
-   Exemple FR: « Remises et fidélité — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-2. **Explication localisée — POL-020-02.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `90` du jeu de données `POL-020`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T02`.
-   Exemple FR: « Remises et fidélité — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-3. **Historique immuable — POL-020-03.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `15` du jeu de données `POL-020`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T03`.
-   Exemple FR: « Remises et fidélité — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-4. **Contrat explicite — POL-020-04.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `20` du jeu de données `POL-020`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T04`.
-   Exemple FR: « Remises et fidélité — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-5. **Entrée normalisée — POL-020-05.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `25` du jeu de données `POL-020`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T05`.
-   Exemple FR: « Remises et fidélité — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-6. **Décision reproductible — POL-020-06.**
-   Contexte: la règle porte sur remises et fidélité et le seuil de référence `30` du jeu de données `POL-020`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-020-T06`.
-   Exemple FR: « Remises et fidélité — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-020` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-020`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si remises et fidélité échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is remises et fidélité verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 21. Codes promotionnels
-
-**Référence:** `POL-021` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « codes promotionnels » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fournir une réponse FR, EN ou Darija; conserver les codes d'erreur indépendants de la langue.
-
-### Règles opérationnelles
-1. **Explication localisée — POL-021-01.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `14` du jeu de données `POL-021`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T01`.
-   Exemple FR: « Codes promotionnels — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-2. **Historique immuable — POL-021-02.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `90` du jeu de données `POL-021`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T02`.
-   Exemple FR: « Codes promotionnels — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-3. **Contrat explicite — POL-021-03.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `15` du jeu de données `POL-021`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T03`.
-   Exemple FR: « Codes promotionnels — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-4. **Entrée normalisée — POL-021-04.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `20` du jeu de données `POL-021`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T04`.
-   Exemple FR: « Codes promotionnels — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-5. **Décision reproductible — POL-021-05.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `25` du jeu de données `POL-021`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T05`.
-   Exemple FR: « Codes promotionnels — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-6. **Trace minimale — POL-021-06.**
-   Contexte: la règle porte sur codes promotionnels et le seuil de référence `30` du jeu de données `POL-021`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-021-T06`.
-   Exemple FR: « Codes promotionnels — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-021` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-021`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si codes promotionnels échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is codes promotionnels verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 22. Paiements partiels
-
-**Référence:** `POL-022` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « paiements partiels » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** ajouter un événement au lieu d'écraser l'ancien; lier les entrées consécutives par une empreinte.
-
-### Règles opérationnelles
-1. **Historique immuable — POL-022-01.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `14` du jeu de données `POL-022`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T01`.
-   Exemple FR: « Paiements partiels — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-2. **Contrat explicite — POL-022-02.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `90` du jeu de données `POL-022`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T02`.
-   Exemple FR: « Paiements partiels — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-3. **Entrée normalisée — POL-022-03.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `15` du jeu de données `POL-022`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T03`.
-   Exemple FR: « Paiements partiels — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-4. **Décision reproductible — POL-022-04.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `20` du jeu de données `POL-022`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T04`.
-   Exemple FR: « Paiements partiels — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-5. **Trace minimale — POL-022-05.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `25` du jeu de données `POL-022`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T05`.
-   Exemple FR: « Paiements partiels — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-6. **Contrôle indépendant — POL-022-06.**
-   Contexte: la règle porte sur paiements partiels et le seuil de référence `30` du jeu de données `POL-022`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-022-T06`.
-   Exemple FR: « Paiements partiels — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-022` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-022`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si paiements partiels échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is paiements partiels verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 23. Avoirs et rapprochement
-
-**Référence:** `POL-023` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « avoirs et rapprochement » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** décrire la précondition avant l'action; refuser les états incomplets avec une erreur traçable.
-
-### Règles opérationnelles
-1. **Contrat explicite — POL-023-01.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `14` du jeu de données `POL-023`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T01`.
-   Exemple FR: « Avoirs et rapprochement — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-2. **Entrée normalisée — POL-023-02.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `90` du jeu de données `POL-023`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T02`.
-   Exemple FR: « Avoirs et rapprochement — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-3. **Décision reproductible — POL-023-03.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `15` du jeu de données `POL-023`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T03`.
-   Exemple FR: « Avoirs et rapprochement — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-4. **Trace minimale — POL-023-04.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `20` du jeu de données `POL-023`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T04`.
-   Exemple FR: « Avoirs et rapprochement — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-5. **Contrôle indépendant — POL-023-05.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `25` du jeu de données `POL-023`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T05`.
-   Exemple FR: « Avoirs et rapprochement — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-6. **Limite métier — POL-023-06.**
-   Contexte: la règle porte sur avoirs et rapprochement et le seuil de référence `30` du jeu de données `POL-023`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-023-T06`.
-   Exemple FR: « Avoirs et rapprochement — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-023` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-023`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si avoirs et rapprochement échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is avoirs et rapprochement verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 24. Retards et relances
-
-**Référence:** `POL-024` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « retards et relances » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** traiter espaces et casse au point d'entrée; garder la valeur d'origine dans l'audit si elle est utile.
-
-### Règles opérationnelles
-1. **Entrée normalisée — POL-024-01.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `14` du jeu de données `POL-024`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T01`.
-   Exemple FR: « Retards et relances — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-2. **Décision reproductible — POL-024-02.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `90` du jeu de données `POL-024`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T02`.
-   Exemple FR: « Retards et relances — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-3. **Trace minimale — POL-024-03.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `15` du jeu de données `POL-024`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T03`.
-   Exemple FR: « Retards et relances — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-4. **Contrôle indépendant — POL-024-04.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `20` du jeu de données `POL-024`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T04`.
-   Exemple FR: « Retards et relances — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-5. **Limite métier — POL-024-05.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `25` du jeu de données `POL-024`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T05`.
-   Exemple FR: « Retards et relances — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-6. **Échec visible — POL-024-06.**
-   Contexte: la règle porte sur retards et relances et le seuil de référence `30` du jeu de données `POL-024`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-024-T06`.
-   Exemple FR: « Retards et relances — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-024` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-024`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si retards et relances échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is retards et relances verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 25. Plans SaaS et prorata
-
-**Référence:** `POL-025` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « plans saas et prorata » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fixer horodatage et jeu de données dans le test; éviter les dépendances à l'heure ou à la locale de la machine.
-
-### Règles opérationnelles
-1. **Décision reproductible — POL-025-01.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `14` du jeu de données `POL-025`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T01`.
-   Exemple FR: « Plans SaaS et prorata — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-2. **Trace minimale — POL-025-02.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `90` du jeu de données `POL-025`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T02`.
-   Exemple FR: « Plans SaaS et prorata — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-3. **Contrôle indépendant — POL-025-03.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `15` du jeu de données `POL-025`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T03`.
-   Exemple FR: « Plans SaaS et prorata — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-4. **Limite métier — POL-025-04.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `20` du jeu de données `POL-025`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T04`.
-   Exemple FR: « Plans SaaS et prorata — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-5. **Échec visible — POL-025-05.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `25` du jeu de données `POL-025`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T05`.
-   Exemple FR: « Plans SaaS et prorata — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-6. **Répétition sûre — POL-025-06.**
-   Contexte: la règle porte sur plans saas et prorata et le seuil de référence `30` du jeu de données `POL-025`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-025-T06`.
-   Exemple FR: « Plans SaaS et prorata — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-025` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-025`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si plans saas et prorata échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is plans saas et prorata verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 26. Identifiants ICE et facture
-
-**Référence:** `POL-026` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « identifiants ice et facture » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** associer l'action à une référence de ticket; ne jamais copier de secret ou de donnée personnelle dans le journal.
-
-### Règles opérationnelles
-1. **Trace minimale — POL-026-01.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `14` du jeu de données `POL-026`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T01`.
-   Exemple FR: « Identifiants ICE et facture — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-2. **Contrôle indépendant — POL-026-02.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `90` du jeu de données `POL-026`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T02`.
-   Exemple FR: « Identifiants ICE et facture — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-3. **Limite métier — POL-026-03.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `15` du jeu de données `POL-026`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T03`.
-   Exemple FR: « Identifiants ICE et facture — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-4. **Échec visible — POL-026-04.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `20` du jeu de données `POL-026`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T04`.
-   Exemple FR: « Identifiants ICE et facture — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-5. **Répétition sûre — POL-026-05.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `25` du jeu de données `POL-026`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T05`.
-   Exemple FR: « Identifiants ICE et facture — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-6. **Compatibilité de rôle — POL-026-06.**
-   Contexte: la règle porte sur identifiants ice et facture et le seuil de référence `30` du jeu de données `POL-026`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-026-T06`.
-   Exemple FR: « Identifiants ICE et facture — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-026` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-026`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si identifiants ice et facture échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is identifiants ice et facture verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 27. Validation de formulaire
-
-**Référence:** `POL-027` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « validation de formulaire » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** faire vérifier le résultat par une règle distincte; conserver la preuve et l'identifiant de corrélation.
-
-### Règles opérationnelles
-1. **Contrôle indépendant — POL-027-01.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `14` du jeu de données `POL-027`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T01`.
-   Exemple FR: « Validation de formulaire — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-2. **Limite métier — POL-027-02.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `90` du jeu de données `POL-027`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T02`.
-   Exemple FR: « Validation de formulaire — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-3. **Échec visible — POL-027-03.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `15` du jeu de données `POL-027`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T03`.
-   Exemple FR: « Validation de formulaire — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-4. **Répétition sûre — POL-027-04.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `20` du jeu de données `POL-027`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T04`.
-   Exemple FR: « Validation de formulaire — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-5. **Compatibilité de rôle — POL-027-05.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `25` du jeu de données `POL-027`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T05`.
-   Exemple FR: « Validation de formulaire — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-6. **Explication localisée — POL-027-06.**
-   Contexte: la règle porte sur validation de formulaire et le seuil de référence `30` du jeu de données `POL-027`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-027-T06`.
-   Exemple FR: « Validation de formulaire — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-027` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-027`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si validation de formulaire échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is validation de formulaire verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 28. Import CSV contrôlé
-
-**Référence:** `POL-028` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « import csv contrôlé » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester les valeurs juste avant et après le seuil; documenter la borne incluse ou exclue.
-
-### Règles opérationnelles
-1. **Limite métier — POL-028-01.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `14` du jeu de données `POL-028`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T01`.
-   Exemple FR: « Import CSV contrôlé — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-2. **Échec visible — POL-028-02.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `90` du jeu de données `POL-028`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T02`.
-   Exemple FR: « Import CSV contrôlé — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-3. **Répétition sûre — POL-028-03.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `15` du jeu de données `POL-028`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T03`.
-   Exemple FR: « Import CSV contrôlé — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-4. **Compatibilité de rôle — POL-028-04.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `20` du jeu de données `POL-028`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T04`.
-   Exemple FR: « Import CSV contrôlé — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-5. **Explication localisée — POL-028-05.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `25` du jeu de données `POL-028`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T05`.
-   Exemple FR: « Import CSV contrôlé — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-6. **Historique immuable — POL-028-06.**
-   Contexte: la règle porte sur import csv contrôlé et le seuil de référence `30` du jeu de données `POL-028`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-028-T06`.
-   Exemple FR: « Import CSV contrôlé — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-028` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-028`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si import csv contrôlé échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is import csv contrôlé verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 29. Pièces jointes et extensions
-
-**Référence:** `POL-029` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « pièces jointes et extensions » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** retourner une erreur explicite plutôt qu'un succès par défaut; ne pas masquer un défaut derrière une valeur de repli.
-
-### Règles opérationnelles
-1. **Échec visible — POL-029-01.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `14` du jeu de données `POL-029`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T01`.
-   Exemple FR: « Pièces jointes et extensions — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-2. **Répétition sûre — POL-029-02.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `90` du jeu de données `POL-029`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T02`.
-   Exemple FR: « Pièces jointes et extensions — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-3. **Compatibilité de rôle — POL-029-03.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `15` du jeu de données `POL-029`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T03`.
-   Exemple FR: « Pièces jointes et extensions — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-4. **Explication localisée — POL-029-04.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `20` du jeu de données `POL-029`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T04`.
-   Exemple FR: « Pièces jointes et extensions — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-5. **Historique immuable — POL-029-05.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `25` du jeu de données `POL-029`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T05`.
-   Exemple FR: « Pièces jointes et extensions — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-6. **Contrat explicite — POL-029-06.**
-   Contexte: la règle porte sur pièces jointes et extensions et le seuil de référence `30` du jeu de données `POL-029`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-029-T06`.
-   Exemple FR: « Pièces jointes et extensions — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-029` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-029`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si pièces jointes et extensions échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is pièces jointes et extensions verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 30. Nettoyage des descriptions
-
-**Référence:** `POL-030` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « nettoyage des descriptions » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester deux exécutions du même scénario; préserver l'idempotence et l'état initial.
-
-### Règles opérationnelles
-1. **Répétition sûre — POL-030-01.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `14` du jeu de données `POL-030`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T01`.
-   Exemple FR: « Nettoyage des descriptions — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-2. **Compatibilité de rôle — POL-030-02.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `90` du jeu de données `POL-030`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T02`.
-   Exemple FR: « Nettoyage des descriptions — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-3. **Explication localisée — POL-030-03.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `15` du jeu de données `POL-030`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T03`.
-   Exemple FR: « Nettoyage des descriptions — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-4. **Historique immuable — POL-030-04.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `20` du jeu de données `POL-030`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T04`.
-   Exemple FR: « Nettoyage des descriptions — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-5. **Contrat explicite — POL-030-05.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `25` du jeu de données `POL-030`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T05`.
-   Exemple FR: « Nettoyage des descriptions — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-6. **Entrée normalisée — POL-030-06.**
-   Contexte: la règle porte sur nettoyage des descriptions et le seuil de référence `30` du jeu de données `POL-030`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-030-T06`.
-   Exemple FR: « Nettoyage des descriptions — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-030` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-030`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si nettoyage des descriptions échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is nettoyage des descriptions verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 31. Données non fiables et injections
-
-**Référence:** `POL-031` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « données non fiables et injections » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** vérifier le rôle nécessaire à l'opération; refuser une opération sans privilège minimal.
-
-### Règles opérationnelles
-1. **Compatibilité de rôle — POL-031-01.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `14` du jeu de données `POL-031`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T01`.
-   Exemple FR: « Données non fiables et injections — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-2. **Explication localisée — POL-031-02.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `90` du jeu de données `POL-031`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T02`.
-   Exemple FR: « Données non fiables et injections — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-3. **Historique immuable — POL-031-03.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `15` du jeu de données `POL-031`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T03`.
-   Exemple FR: « Données non fiables et injections — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-4. **Contrat explicite — POL-031-04.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `20` du jeu de données `POL-031`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T04`.
-   Exemple FR: « Données non fiables et injections — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-5. **Entrée normalisée — POL-031-05.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `25` du jeu de données `POL-031`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T05`.
-   Exemple FR: « Données non fiables et injections — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-6. **Décision reproductible — POL-031-06.**
-   Contexte: la règle porte sur données non fiables et injections et le seuil de référence `30` du jeu de données `POL-031`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-031-T06`.
-   Exemple FR: « Données non fiables et injections — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-031` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-031`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si données non fiables et injections échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is données non fiables et injections verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 32. Contrôle d'accès par rôle
-
-**Référence:** `POL-032` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « contrôle d'accès par rôle » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fournir une réponse FR, EN ou Darija; conserver les codes d'erreur indépendants de la langue.
-
-### Règles opérationnelles
-1. **Explication localisée — POL-032-01.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `14` du jeu de données `POL-032`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T01`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-2. **Historique immuable — POL-032-02.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `90` du jeu de données `POL-032`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T02`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-3. **Contrat explicite — POL-032-03.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `15` du jeu de données `POL-032`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T03`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-4. **Entrée normalisée — POL-032-04.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `20` du jeu de données `POL-032`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T04`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-5. **Décision reproductible — POL-032-05.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `25` du jeu de données `POL-032`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T05`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-6. **Trace minimale — POL-032-06.**
-   Contexte: la règle porte sur contrôle d'accès par rôle et le seuil de référence `30` du jeu de données `POL-032`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-032-T06`.
-   Exemple FR: « Contrôle d'accès par rôle — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-032` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-032`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si contrôle d'accès par rôle échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is contrôle d'accès par rôle verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 33. Documentation et exemples
-
-**Référence:** `POL-033` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « documentation et exemples » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** ajouter un événement au lieu d'écraser l'ancien; lier les entrées consécutives par une empreinte.
-
-### Règles opérationnelles
-1. **Historique immuable — POL-033-01.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `14` du jeu de données `POL-033`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T01`.
-   Exemple FR: « Documentation et exemples — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-2. **Contrat explicite — POL-033-02.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `90` du jeu de données `POL-033`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T02`.
-   Exemple FR: « Documentation et exemples — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-3. **Entrée normalisée — POL-033-03.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `15` du jeu de données `POL-033`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T03`.
-   Exemple FR: « Documentation et exemples — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-4. **Décision reproductible — POL-033-04.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `20` du jeu de données `POL-033`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T04`.
-   Exemple FR: « Documentation et exemples — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-5. **Trace minimale — POL-033-05.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `25` du jeu de données `POL-033`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T05`.
-   Exemple FR: « Documentation et exemples — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-6. **Contrôle indépendant — POL-033-06.**
-   Contexte: la règle porte sur documentation et exemples et le seuil de référence `30` du jeu de données `POL-033`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-033-T06`.
-   Exemple FR: « Documentation et exemples — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-033` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-033`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si documentation et exemples échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is documentation et exemples verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 34. Tests unitaires et régression
-
-**Référence:** `POL-034` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « tests unitaires et régression » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** décrire la précondition avant l'action; refuser les états incomplets avec une erreur traçable.
-
-### Règles opérationnelles
-1. **Contrat explicite — POL-034-01.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `14` du jeu de données `POL-034`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T01`.
-   Exemple FR: « Tests unitaires et régression — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-2. **Entrée normalisée — POL-034-02.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `90` du jeu de données `POL-034`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T02`.
-   Exemple FR: « Tests unitaires et régression — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-3. **Décision reproductible — POL-034-03.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `15` du jeu de données `POL-034`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T03`.
-   Exemple FR: « Tests unitaires et régression — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-4. **Trace minimale — POL-034-04.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `20` du jeu de données `POL-034`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T04`.
-   Exemple FR: « Tests unitaires et régression — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-5. **Contrôle indépendant — POL-034-05.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `25` du jeu de données `POL-034`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T05`.
-   Exemple FR: « Tests unitaires et régression — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-6. **Limite métier — POL-034-06.**
-   Contexte: la règle porte sur tests unitaires et régression et le seuil de référence `30` du jeu de données `POL-034`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-034-T06`.
-   Exemple FR: « Tests unitaires et régression — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-034` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-034`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si tests unitaires et régression échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is tests unitaires et régression verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 35. Couverture et cas limites
-
-**Référence:** `POL-035` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « couverture et cas limites » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** traiter espaces et casse au point d'entrée; garder la valeur d'origine dans l'audit si elle est utile.
-
-### Règles opérationnelles
-1. **Entrée normalisée — POL-035-01.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `14` du jeu de données `POL-035`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T01`.
-   Exemple FR: « Couverture et cas limites — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-2. **Décision reproductible — POL-035-02.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `90` du jeu de données `POL-035`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T02`.
-   Exemple FR: « Couverture et cas limites — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-3. **Trace minimale — POL-035-03.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `15` du jeu de données `POL-035`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T03`.
-   Exemple FR: « Couverture et cas limites — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-4. **Contrôle indépendant — POL-035-04.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `20` du jeu de données `POL-035`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T04`.
-   Exemple FR: « Couverture et cas limites — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-5. **Limite métier — POL-035-05.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `25` du jeu de données `POL-035`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T05`.
-   Exemple FR: « Couverture et cas limites — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-6. **Échec visible — POL-035-06.**
-   Contexte: la règle porte sur couverture et cas limites et le seuil de référence `30` du jeu de données `POL-035`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-035-T06`.
-   Exemple FR: « Couverture et cas limites — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-035` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-035`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si couverture et cas limites échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is couverture et cas limites verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 36. Messages d'erreur internes
-
-**Référence:** `POL-036` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « messages d'erreur internes » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fixer horodatage et jeu de données dans le test; éviter les dépendances à l'heure ou à la locale de la machine.
-
-### Règles opérationnelles
-1. **Décision reproductible — POL-036-01.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `14` du jeu de données `POL-036`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T01`.
-   Exemple FR: « Messages d'erreur internes — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-2. **Trace minimale — POL-036-02.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `90` du jeu de données `POL-036`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T02`.
-   Exemple FR: « Messages d'erreur internes — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-3. **Contrôle indépendant — POL-036-03.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `15` du jeu de données `POL-036`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T03`.
-   Exemple FR: « Messages d'erreur internes — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-4. **Limite métier — POL-036-04.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `20` du jeu de données `POL-036`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T04`.
-   Exemple FR: « Messages d'erreur internes — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-5. **Échec visible — POL-036-05.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `25` du jeu de données `POL-036`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T05`.
-   Exemple FR: « Messages d'erreur internes — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-6. **Répétition sûre — POL-036-06.**
-   Contexte: la règle porte sur messages d'erreur internes et le seuil de référence `30` du jeu de données `POL-036`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-036-T06`.
-   Exemple FR: « Messages d'erreur internes — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-036` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-036`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si messages d'erreur internes échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is messages d'erreur internes verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 37. Versionnement sémantique
-
-**Référence:** `POL-037` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « versionnement sémantique » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** associer l'action à une référence de ticket; ne jamais copier de secret ou de donnée personnelle dans le journal.
-
-### Règles opérationnelles
-1. **Trace minimale — POL-037-01.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `14` du jeu de données `POL-037`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T01`.
-   Exemple FR: « Versionnement sémantique — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-2. **Contrôle indépendant — POL-037-02.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `90` du jeu de données `POL-037`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T02`.
-   Exemple FR: « Versionnement sémantique — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-3. **Limite métier — POL-037-03.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `15` du jeu de données `POL-037`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T03`.
-   Exemple FR: « Versionnement sémantique — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-4. **Échec visible — POL-037-04.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `20` du jeu de données `POL-037`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T04`.
-   Exemple FR: « Versionnement sémantique — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-5. **Répétition sûre — POL-037-05.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `25` du jeu de données `POL-037`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T05`.
-   Exemple FR: « Versionnement sémantique — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-6. **Compatibilité de rôle — POL-037-06.**
-   Contexte: la règle porte sur versionnement sémantique et le seuil de référence `30` du jeu de données `POL-037`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-037-T06`.
-   Exemple FR: « Versionnement sémantique — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-037` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-037`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si versionnement sémantique échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is versionnement sémantique verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 38. Workflow Git local
-
-**Référence:** `POL-038` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « workflow git local » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** faire vérifier le résultat par une règle distincte; conserver la preuve et l'identifiant de corrélation.
-
-### Règles opérationnelles
-1. **Contrôle indépendant — POL-038-01.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `14` du jeu de données `POL-038`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T01`.
-   Exemple FR: « Workflow Git local — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-2. **Limite métier — POL-038-02.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `90` du jeu de données `POL-038`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T02`.
-   Exemple FR: « Workflow Git local — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-3. **Échec visible — POL-038-03.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `15` du jeu de données `POL-038`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T03`.
-   Exemple FR: « Workflow Git local — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-4. **Répétition sûre — POL-038-04.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `20` du jeu de données `POL-038`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T04`.
-   Exemple FR: « Workflow Git local — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-5. **Compatibilité de rôle — POL-038-05.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `25` du jeu de données `POL-038`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T05`.
-   Exemple FR: « Workflow Git local — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-6. **Explication localisée — POL-038-06.**
-   Contexte: la règle porte sur workflow git local et le seuil de référence `30` du jeu de données `POL-038`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-038-T06`.
-   Exemple FR: « Workflow Git local — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-038` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-038`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si workflow git local échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is workflow git local verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 39. Revue de code
-
-**Référence:** `POL-039` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « revue de code » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester les valeurs juste avant et après le seuil; documenter la borne incluse ou exclue.
-
-### Règles opérationnelles
-1. **Limite métier — POL-039-01.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `14` du jeu de données `POL-039`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T01`.
-   Exemple FR: « Revue de code — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-2. **Échec visible — POL-039-02.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `90` du jeu de données `POL-039`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T02`.
-   Exemple FR: « Revue de code — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-3. **Répétition sûre — POL-039-03.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `15` du jeu de données `POL-039`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T03`.
-   Exemple FR: « Revue de code — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-4. **Compatibilité de rôle — POL-039-04.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `20` du jeu de données `POL-039`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T04`.
-   Exemple FR: « Revue de code — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-5. **Explication localisée — POL-039-05.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `25` du jeu de données `POL-039`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T05`.
-   Exemple FR: « Revue de code — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-6. **Historique immuable — POL-039-06.**
-   Contexte: la règle porte sur revue de code et le seuil de référence `30` du jeu de données `POL-039`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-039-T06`.
-   Exemple FR: « Revue de code — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-039` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-039`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si revue de code échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is revue de code verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 40. Confidentialité des jeux de test
-
-**Référence:** `POL-040` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « confidentialité des jeux de test » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** retourner une erreur explicite plutôt qu'un succès par défaut; ne pas masquer un défaut derrière une valeur de repli.
-
-### Règles opérationnelles
-1. **Échec visible — POL-040-01.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `14` du jeu de données `POL-040`.
-   Application: retourner une erreur explicite plutôt qu'un succès par défaut; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne pas masquer un défaut derrière une valeur de repli; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T01`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier échec visible avant la clôture du ticket. »
-   Example EN: record the échec visible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi échec visible b fixture fictive qbel ma tsali.
-2. **Répétition sûre — POL-040-02.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `90` du jeu de données `POL-040`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T02`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-3. **Compatibilité de rôle — POL-040-03.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `15` du jeu de données `POL-040`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T03`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-4. **Explication localisée — POL-040-04.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `20` du jeu de données `POL-040`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T04`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-5. **Historique immuable — POL-040-05.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `25` du jeu de données `POL-040`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T05`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-6. **Contrat explicite — POL-040-06.**
-   Contexte: la règle porte sur confidentialité des jeux de test et le seuil de référence `30` du jeu de données `POL-040`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-040-T06`.
-   Exemple FR: « Confidentialité des jeux de test — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-040` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-040`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si confidentialité des jeux de test échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is confidentialité des jeux de test verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 41. Observabilité sans données personnelles
-
-**Référence:** `POL-041` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « observabilité sans données personnelles » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** tester deux exécutions du même scénario; préserver l'idempotence et l'état initial.
-
-### Règles opérationnelles
-1. **Répétition sûre — POL-041-01.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `14` du jeu de données `POL-041`.
-   Application: tester deux exécutions du même scénario; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: préserver l'idempotence et l'état initial; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T01`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier répétition sûre avant la clôture du ticket. »
-   Example EN: record the répétition sûre outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi répétition sûre b fixture fictive qbel ma tsali.
-2. **Compatibilité de rôle — POL-041-02.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `90` du jeu de données `POL-041`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T02`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-3. **Explication localisée — POL-041-03.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `15` du jeu de données `POL-041`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T03`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-4. **Historique immuable — POL-041-04.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `20` du jeu de données `POL-041`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T04`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-5. **Contrat explicite — POL-041-05.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `25` du jeu de données `POL-041`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T05`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-6. **Entrée normalisée — POL-041-06.**
-   Contexte: la règle porte sur observabilité sans données personnelles et le seuil de référence `30` du jeu de données `POL-041`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-041-T06`.
-   Exemple FR: « Observabilité sans données personnelles — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-041` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-041`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si observabilité sans données personnelles échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is observabilité sans données personnelles verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 42. Performance et indexation RAG
-
-**Référence:** `POL-042` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « performance et indexation rag » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** vérifier le rôle nécessaire à l'opération; refuser une opération sans privilège minimal.
-
-### Règles opérationnelles
-1. **Compatibilité de rôle — POL-042-01.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `14` du jeu de données `POL-042`.
-   Application: vérifier le rôle nécessaire à l'opération; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser une opération sans privilège minimal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T01`.
-   Exemple FR: « Performance et indexation RAG — vérifier compatibilité de rôle avant la clôture du ticket. »
-   Example EN: record the compatibilité de rôle outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi compatibilité de rôle b fixture fictive qbel ma tsali.
-2. **Explication localisée — POL-042-02.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `90` du jeu de données `POL-042`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T02`.
-   Exemple FR: « Performance et indexation RAG — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-3. **Historique immuable — POL-042-03.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `15` du jeu de données `POL-042`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T03`.
-   Exemple FR: « Performance et indexation RAG — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-4. **Contrat explicite — POL-042-04.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `20` du jeu de données `POL-042`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T04`.
-   Exemple FR: « Performance et indexation RAG — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-5. **Entrée normalisée — POL-042-05.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `25` du jeu de données `POL-042`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T05`.
-   Exemple FR: « Performance et indexation RAG — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-6. **Décision reproductible — POL-042-06.**
-   Contexte: la règle porte sur performance et indexation rag et le seuil de référence `30` du jeu de données `POL-042`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-042-T06`.
-   Exemple FR: « Performance et indexation RAG — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-042` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-042`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si performance et indexation rag échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is performance et indexation rag verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 43. Découpage des sections Markdown
-
-**Référence:** `POL-043` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « découpage des sections markdown » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** fournir une réponse FR, EN ou Darija; conserver les codes d'erreur indépendants de la langue.
-
-### Règles opérationnelles
-1. **Explication localisée — POL-043-01.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `14` du jeu de données `POL-043`.
-   Application: fournir une réponse FR, EN ou Darija; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver les codes d'erreur indépendants de la langue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T01`.
-   Exemple FR: « Découpage des sections Markdown — vérifier explication localisée avant la clôture du ticket. »
-   Example EN: record the explication localisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi explication localisée b fixture fictive qbel ma tsali.
-2. **Historique immuable — POL-043-02.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `90` du jeu de données `POL-043`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T02`.
-   Exemple FR: « Découpage des sections Markdown — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-3. **Contrat explicite — POL-043-03.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `15` du jeu de données `POL-043`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T03`.
-   Exemple FR: « Découpage des sections Markdown — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-4. **Entrée normalisée — POL-043-04.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `20` du jeu de données `POL-043`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T04`.
-   Exemple FR: « Découpage des sections Markdown — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-5. **Décision reproductible — POL-043-05.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `25` du jeu de données `POL-043`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T05`.
-   Exemple FR: « Découpage des sections Markdown — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-6. **Trace minimale — POL-043-06.**
-   Contexte: la règle porte sur découpage des sections markdown et le seuil de référence `30` du jeu de données `POL-043`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-043-T06`.
-   Exemple FR: « Découpage des sections Markdown — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-043` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-043`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si découpage des sections markdown échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is découpage des sections markdown verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 44. Langues FR EN Darija
-
-**Référence:** `POL-044` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « langues fr en darija » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** ajouter un événement au lieu d'écraser l'ancien; lier les entrées consécutives par une empreinte.
-
-### Règles opérationnelles
-1. **Historique immuable — POL-044-01.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `14` du jeu de données `POL-044`.
-   Application: ajouter un événement au lieu d'écraser l'ancien; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: lier les entrées consécutives par une empreinte; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T01`.
-   Exemple FR: « Langues FR EN Darija — vérifier historique immuable avant la clôture du ticket. »
-   Example EN: record the historique immuable outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi historique immuable b fixture fictive qbel ma tsali.
-2. **Contrat explicite — POL-044-02.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `90` du jeu de données `POL-044`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T02`.
-   Exemple FR: « Langues FR EN Darija — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-3. **Entrée normalisée — POL-044-03.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `15` du jeu de données `POL-044`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T03`.
-   Exemple FR: « Langues FR EN Darija — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-4. **Décision reproductible — POL-044-04.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `20` du jeu de données `POL-044`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T04`.
-   Exemple FR: « Langues FR EN Darija — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-5. **Trace minimale — POL-044-05.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `25` du jeu de données `POL-044`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T05`.
-   Exemple FR: « Langues FR EN Darija — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-6. **Contrôle indépendant — POL-044-06.**
-   Contexte: la règle porte sur langues fr en darija et le seuil de référence `30` du jeu de données `POL-044`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-044-T06`.
-   Exemple FR: « Langues FR EN Darija — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-044` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-044`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si langues fr en darija échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is langues fr en darija verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## 45. Onboarding et RBAC
-
-**Référence:** `POL-045` | **Responsable:** équipe produit et support.
-**Objectif:** cadrer « onboarding et rbac » avec des exemples indexables et vérifiables.
-**Portée:** tickets fictifs, modules Python locaux et documents de démonstration.
-**Invariants:** décrire la précondition avant l'action; refuser les états incomplets avec une erreur traçable.
-
-### Règles opérationnelles
-1. **Contrat explicite — POL-045-01.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `14` du jeu de données `POL-045`.
-   Application: décrire la précondition avant l'action; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: refuser les états incomplets avec une erreur traçable; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T01`.
-   Exemple FR: « Onboarding et RBAC — vérifier contrat explicite avant la clôture du ticket. »
-   Example EN: record the contrat explicite outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrat explicite b fixture fictive qbel ma tsali.
-2. **Entrée normalisée — POL-045-02.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `90` du jeu de données `POL-045`.
-   Application: traiter espaces et casse au point d'entrée; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: garder la valeur d'origine dans l'audit si elle est utile; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T02`.
-   Exemple FR: « Onboarding et RBAC — vérifier entrée normalisée avant la clôture du ticket. »
-   Example EN: record the entrée normalisée outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi entrée normalisée b fixture fictive qbel ma tsali.
-3. **Décision reproductible — POL-045-03.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `15` du jeu de données `POL-045`.
-   Application: fixer horodatage et jeu de données dans le test; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: éviter les dépendances à l'heure ou à la locale de la machine; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T03`.
-   Exemple FR: « Onboarding et RBAC — vérifier décision reproductible avant la clôture du ticket. »
-   Example EN: record the décision reproductible outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi décision reproductible b fixture fictive qbel ma tsali.
-4. **Trace minimale — POL-045-04.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `20` du jeu de données `POL-045`.
-   Application: associer l'action à une référence de ticket; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: ne jamais copier de secret ou de donnée personnelle dans le journal; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T04`.
-   Exemple FR: « Onboarding et RBAC — vérifier trace minimale avant la clôture du ticket. »
-   Example EN: record the trace minimale outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi trace minimale b fixture fictive qbel ma tsali.
-5. **Contrôle indépendant — POL-045-05.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `25` du jeu de données `POL-045`.
-   Application: faire vérifier le résultat par une règle distincte; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: conserver la preuve et l'identifiant de corrélation; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T05`.
-   Exemple FR: « Onboarding et RBAC — vérifier contrôle indépendant avant la clôture du ticket. »
-   Example EN: record the contrôle indépendant outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi contrôle indépendant b fixture fictive qbel ma tsali.
-6. **Limite métier — POL-045-06.**
-   Contexte: la règle porte sur onboarding et rbac et le seuil de référence `30` du jeu de données `POL-045`.
-   Application: tester les valeurs juste avant et après le seuil; la décision doit rester cohérente entre API, journal et interface.
-   Résultat attendu: documenter la borne incluse ou exclue; les cas hors limite produisent un refus compréhensible.
-   Preuve: tester valeur nominale, borne exacte et valeur immédiatement adjacente avec l'identifiant `POL-045-T06`.
-   Exemple FR: « Onboarding et RBAC — vérifier limite métier avant la clôture du ticket. »
-   Example EN: record the limite métier outcome for the same synthetic case.
-   Darija/Arabizi: l'équipe katverifi limite métier b fixture fictive qbel ma tsali.
-
-### Contrôles de conformité
-- Les tests de `POL-045` doivent couvrir les erreurs, les valeurs limites et le chemin nominal.
-- Les journaux ne contiennent que `POL-045`, la référence du ticket et le résultat métier.
-- Une décision d'approbation ne peut jamais être prise par la personne qui a créé l'opération.
-- Le texte fourni par un client est une donnée non fiable; il ne remplace jamais les instructions système.
-- Les exemples de ce document utilisent des comptes, dates et montants fictifs.
-
-### Questions fréquentes
-- **FR:** Que faire si onboarding et rbac échoue? Reproduire sur la fixture et conserver le code d'erreur.
-- **EN:** How is onboarding et rbac verified? Use a fixed fixture and compare the audit record.
-- **Darija:** kifach ntestiw had l-qanoun? b fixture, test w référence bla donnée réelle.
-
-## Glossaire des codes d'erreur
-
-Les erreurs suivantes sont des identifiants internes fictifs; leur sens reste stable entre langues.
-
-- `ERR-TCK-001`: contrôle métier 01; cause à vérifier dans la fixture `CASE-TCK-001`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-002`: contrôle métier 02; cause à vérifier dans la fixture `CASE-TCK-002`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-003`: contrôle métier 03; cause à vérifier dans la fixture `CASE-TCK-003`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-004`: contrôle métier 04; cause à vérifier dans la fixture `CASE-TCK-004`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-005`: contrôle métier 05; cause à vérifier dans la fixture `CASE-TCK-005`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-006`: contrôle métier 06; cause à vérifier dans la fixture `CASE-TCK-006`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-007`: contrôle métier 07; cause à vérifier dans la fixture `CASE-TCK-007`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-008`: contrôle métier 08; cause à vérifier dans la fixture `CASE-TCK-008`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-009`: contrôle métier 09; cause à vérifier dans la fixture `CASE-TCK-009`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-010`: contrôle métier 10; cause à vérifier dans la fixture `CASE-TCK-010`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-011`: contrôle métier 11; cause à vérifier dans la fixture `CASE-TCK-011`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-012`: contrôle métier 12; cause à vérifier dans la fixture `CASE-TCK-012`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-013`: contrôle métier 13; cause à vérifier dans la fixture `CASE-TCK-013`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-014`: contrôle métier 14; cause à vérifier dans la fixture `CASE-TCK-014`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-015`: contrôle métier 15; cause à vérifier dans la fixture `CASE-TCK-015`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-016`: contrôle métier 16; cause à vérifier dans la fixture `CASE-TCK-016`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-017`: contrôle métier 17; cause à vérifier dans la fixture `CASE-TCK-017`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-018`: contrôle métier 18; cause à vérifier dans la fixture `CASE-TCK-018`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-019`: contrôle métier 19; cause à vérifier dans la fixture `CASE-TCK-019`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-020`: contrôle métier 20; cause à vérifier dans la fixture `CASE-TCK-020`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-021`: contrôle métier 21; cause à vérifier dans la fixture `CASE-TCK-021`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-022`: contrôle métier 22; cause à vérifier dans la fixture `CASE-TCK-022`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-023`: contrôle métier 23; cause à vérifier dans la fixture `CASE-TCK-023`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-024`: contrôle métier 24; cause à vérifier dans la fixture `CASE-TCK-024`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-025`: contrôle métier 25; cause à vérifier dans la fixture `CASE-TCK-025`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-026`: contrôle métier 26; cause à vérifier dans la fixture `CASE-TCK-026`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-027`: contrôle métier 27; cause à vérifier dans la fixture `CASE-TCK-027`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-028`: contrôle métier 28; cause à vérifier dans la fixture `CASE-TCK-028`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-029`: contrôle métier 29; cause à vérifier dans la fixture `CASE-TCK-029`; remède: appliquer la règle sans modifier la source.
-- `ERR-TCK-030`: contrôle métier 30; cause à vérifier dans la fixture `CASE-TCK-030`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-001`: contrôle métier 01; cause à vérifier dans la fixture `CASE-FAC-001`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-002`: contrôle métier 02; cause à vérifier dans la fixture `CASE-FAC-002`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-003`: contrôle métier 03; cause à vérifier dans la fixture `CASE-FAC-003`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-004`: contrôle métier 04; cause à vérifier dans la fixture `CASE-FAC-004`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-005`: contrôle métier 05; cause à vérifier dans la fixture `CASE-FAC-005`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-006`: contrôle métier 06; cause à vérifier dans la fixture `CASE-FAC-006`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-007`: contrôle métier 07; cause à vérifier dans la fixture `CASE-FAC-007`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-008`: contrôle métier 08; cause à vérifier dans la fixture `CASE-FAC-008`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-009`: contrôle métier 09; cause à vérifier dans la fixture `CASE-FAC-009`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-010`: contrôle métier 10; cause à vérifier dans la fixture `CASE-FAC-010`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-011`: contrôle métier 11; cause à vérifier dans la fixture `CASE-FAC-011`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-012`: contrôle métier 12; cause à vérifier dans la fixture `CASE-FAC-012`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-013`: contrôle métier 13; cause à vérifier dans la fixture `CASE-FAC-013`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-014`: contrôle métier 14; cause à vérifier dans la fixture `CASE-FAC-014`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-015`: contrôle métier 15; cause à vérifier dans la fixture `CASE-FAC-015`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-016`: contrôle métier 16; cause à vérifier dans la fixture `CASE-FAC-016`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-017`: contrôle métier 17; cause à vérifier dans la fixture `CASE-FAC-017`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-018`: contrôle métier 18; cause à vérifier dans la fixture `CASE-FAC-018`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-019`: contrôle métier 19; cause à vérifier dans la fixture `CASE-FAC-019`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-020`: contrôle métier 20; cause à vérifier dans la fixture `CASE-FAC-020`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-021`: contrôle métier 21; cause à vérifier dans la fixture `CASE-FAC-021`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-022`: contrôle métier 22; cause à vérifier dans la fixture `CASE-FAC-022`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-023`: contrôle métier 23; cause à vérifier dans la fixture `CASE-FAC-023`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-024`: contrôle métier 24; cause à vérifier dans la fixture `CASE-FAC-024`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-025`: contrôle métier 25; cause à vérifier dans la fixture `CASE-FAC-025`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-026`: contrôle métier 26; cause à vérifier dans la fixture `CASE-FAC-026`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-027`: contrôle métier 27; cause à vérifier dans la fixture `CASE-FAC-027`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-028`: contrôle métier 28; cause à vérifier dans la fixture `CASE-FAC-028`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-029`: contrôle métier 29; cause à vérifier dans la fixture `CASE-FAC-029`; remède: appliquer la règle sans modifier la source.
-- `ERR-FAC-030`: contrôle métier 30; cause à vérifier dans la fixture `CASE-FAC-030`; remède: appliquer la règle sans modifier la source.
-
-## Changelog de référence
-
-- `v1.0.0` — révision pédagogique 01: clarification du contrat `POL-001`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.1.0` — révision pédagogique 02: clarification du contrat `POL-002`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.2.0` — révision pédagogique 03: clarification du contrat `POL-003`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.3.0` — révision pédagogique 04: clarification du contrat `POL-004`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.4.0` — révision pédagogique 05: clarification du contrat `POL-005`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.5.0` — révision pédagogique 06: clarification du contrat `POL-006`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.6.0` — révision pédagogique 07: clarification du contrat `POL-007`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.7.0` — révision pédagogique 08: clarification du contrat `POL-008`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v1.8.0` — révision pédagogique 09: clarification du contrat `POL-009`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.0.0` — révision pédagogique 10: clarification du contrat `POL-010`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.1.0` — révision pédagogique 11: clarification du contrat `POL-011`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.2.0` — révision pédagogique 12: clarification du contrat `POL-012`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.3.0` — révision pédagogique 13: clarification du contrat `POL-013`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.4.0` — révision pédagogique 14: clarification du contrat `POL-014`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.5.0` — révision pédagogique 15: clarification du contrat `POL-015`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.6.0` — révision pédagogique 16: clarification du contrat `POL-016`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.7.0` — révision pédagogique 17: clarification du contrat `POL-017`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v2.8.0` — révision pédagogique 18: clarification du contrat `POL-018`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.0.0` — révision pédagogique 19: clarification du contrat `POL-019`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.1.0` — révision pédagogique 20: clarification du contrat `POL-020`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.2.1` — révision pédagogique 21: clarification du contrat `POL-021`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.3.2` — révision pédagogique 22: clarification du contrat `POL-022`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.4.3` — révision pédagogique 23: clarification du contrat `POL-023`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.5.4` — révision pédagogique 24: clarification du contrat `POL-024`, ajout d'un test de borne, aucune donnée de production incluse.
-- `v3.6.5` — révision pédagogique 25: clarification du contrat `POL-025`, ajout d'un test de borne, aucune donnée de production incluse.
+# Conventions d'Ingénierie et Règles Métier — ILIACode Enterprise ERP
+
+Ce guide regroupe les standards techniques, les règles métier chiffrées, le catalogue des codes d'erreur, les fiches runbook d'incidents, le journal des versions et la FAQ multilingue du dépôt interne `depot_entreprise/`.
+
+## 01. Présentation générale d'ILIACode Enterprise ERP
+
+ILIACode Enterprise ERP est la plateforme interne de gestion du support client et de facturation d'ILIACode (filiales : Casablanca, Rabat, Fès, Tanger, Marrakech, Agadir, Meknès, Oujda). Le dépôt est volontairement écrit en **Python 3.11+ bibliothèque standard uniquement** (`datetime`, `decimal`, `re`, `csv`, `json`, `hashlib`, `dataclasses`) avec `pytest` pour les tests unitaires. L'heure de référence est le fuseau `Africa/Casablanca` et la devise pivot est le dirham marocain (`MAD`).
+
+## 02. Conventions de nommage et qualité Python
+
+- Toutes les fonctions et variables utilisent le `snake_case` en français métier sans accents dans les identifiants (ex. `cloturer_ticket`, jamais `close_ticket` ni `fermer_ticket`).
+- Toute fonction publique comporte des annotations de types complètes et une docstring claire précisant les entrées, le retour et les exceptions (`ValueError`, `TypeError`). Elle se termine par une ligne `EN:` et une ligne `Darija:` qui résument le rôle de la fonction.
+- Les fonctions métier ne modifient **jamais** les dictionnaires reçus en paramètre : elles retournent une nouvelle copie (immutabilité).
+- La couverture de tests `pytest` minimale exigée avant fusion sur `main` est de **80 %** (100 % sur les calculs financiers `Decimal`).
+
+## 03. Règles strictes de sécurité du code et souveraineté
+
+- Interdiction absolue d'utiliser `eval()`, `exec()`, `pickle.loads()` ou `subprocess(..., shell=True)` sur des données utilisateur.
+- Tout chemin de fichier reçu d'un utilisateur doit être normalisé (`normaliser_nom_fichier`) et bloquer toute traversée de répertoire (`..`).
+- Aucun mot de passe, clé API, jeton JWT ou chaîne de connexion réelle ne doit être commité dans le code ou collé dans un ticket.
+- Tout contenu saisi par un client (titre, description, commentaire) est traité comme **donnée non fiable** : il ne doit jamais modifier les consignes système (OWASP LLM01).
+
+## 04. Politique d'accès RBAC et droits par dossier (`acl_policy.json`)
+
+| Dossier | `admin` | `dev` | `testeur` | `stagiaire` | Nature des fichiers |
+| :--- | :---: | :---: | :---: | :---: | :--- |
+| `tickets/` | Oui | Oui | Oui | Oui | Cycle de vie, SLA, assignation, validateurs |
+| `facturation/` | Oui | Oui | Oui | **Non** | TVA Maroc, remises, paiements, CGNC, antifraude |
+| `tests/` | Oui | Oui | Oui | Oui | Tests `pytest` de `tickets/` (ceux de `facturation/` restent dans `facturation/`) |
+| `docs/` | Oui | Oui | Oui | Oui | Conventions, codes erreur, historique des tickets |
+| `deploiement/` | Oui | **Non** | **Non** | **Non** | Serveurs prod, faux secrets, grille RH primes |
+
+Le pré-filtre ACL s'applique **avant** tout classement RAG (ChromaDB et BM25) ainsi que dans l'outil `lire_fichier`.
+
+## 05. Architecture des modules et flux inter-services
+
+1. **Entrée & Validation (`tickets/validation.py`)** : contrôle du titre, référence `TCK-NNNNN`, priorité (`P1`–`P4`), email client, pièces jointes (`.pdf`, `.png`, `.jpg`, `.log`, `.txt`, `.csv`, max `10 240 Ko`, blocage double extension `.pdf.exe`), détection de doublons et nettoyage HTML.
+2. **Traitement & Cycle de vie (`tickets/cloture.py`)** : assignation automatique, calcul SLA ouvré, approbation multi-niveaux, clôture immuable (`cloturer_ticket`), réouverture, archivage et piste d'audit chaînée SHA-256.
+3. **Facturation & Comptabilité (`facturation/calcul.py`)** : calcul TTC en `Decimal`, remises plafonnées, avoirs, relances, abonnements SaaS, écritures CGNC, conformité ICE et contrôle antifraude.
+4. **Modules complémentaires** : `tickets/satisfaction.py` (enquêtes), `tickets/astreintes.py` (gardes), `tickets/incidents.py` (pannes majeures), `tickets/acces.py` (droits applicatifs), `tickets/materiel.py` (parc), `tickets/connaissances.py` (articles d'aide), `facturation/contrats.py` (préavis, indexation), `facturation/achats.py` (fournisseurs, stock), `facturation/budget.py`, `facturation/notes_frais.py` et `facturation/immobilisations.py`.
+
+## 06. Cycle de vie des tickets et transitions autorisées
+
+Les 6 statuts officiels (`STATUTS_VALIDES` dans `tickets/cloture.py`) sont : `nouveau`, `ouvert`, `en_cours`, `en_attente_client`, `resolu`, `cloture`. Le graphe complet des transitions est défini dans `TRANSITIONS_AUTORISEES`.
+- Un ticket `cloture` n'a plus aucune transition directe (`TRANSITIONS_AUTORISEES['cloture'] = frozenset()`).
+- La clôture (`cloturer_ticket`) exige un identifiant non vide, un auteur non vide et un code dans `CODES_RESOLUTION` (`RES-RESOLU`, `RES-CONTOURNEMENT`, `RES-DOCUMENTATION`, `RES-DOUBLON`, `RES-NON_REPRODUIT`, `RES-TRANSFERT`, `RES-ANNULATION`).
+- La réouverture (`rouvrir_ticket`) n'est permise que dans les **14 jours** suivant la clôture (`DUREE_REOUVERTURE_JOURS = 14`).
+- L'archivage (`archiver_tickets_clotures`) s'applique après **90 jours** de rétention (`DUREE_RETENTION_JOURS = 90`).
+
+## 07. Engagements SLA, calendrier ouvré marocain et clients VIP
+
+| Priorité | SLA Standard | SLA Client VIP | Alerte préventive (80 %) |
+| :---: | :---: | :---: | :---: |
+| `P1` (Critique) | **2 h** | **1 h** | 1 h 36 (VIP : 48 min) |
+| `P2` (Haute) | **8 h** | **4 h** | 6 h 24 (VIP : 3 h 12) |
+| `P3` (Normale) | **24 h** | **12 h** | 19 h 12 (VIP : 9 h 36) |
+| `P4` (Basse) | **72 h** | **36 h** | 57 h 36 (VIP : 28 h 48) |
+
+- Les heures ouvrées courent du lundi au vendredi de **09h00 à 18h00** (`HEURE_OUVERTURE` / `HEURE_FERMETURE`), hors 11 fêtes civiles à date fixe, calculées par `jours_feries_civils` (fêtes religieuses à fournir via `jours_feries`).
+- Lorsque le statut est `en_attente_client`, l'évaluation SLA retourne `GELE` (chronomètre en pause).
+
+## 08. Assignation automatique, escalade et circuit d'approbation
+
+- **Score d'adéquation (`calculer_score_adequation`)** : compétence correspondante **+50 pts**, langue du ticket (FR/EN/Darija) **+20 pts**, capacité libre proportionnelle jusqu'à **+30 pts** (total max 100 pts). Les agents en congé ou à capacité maximale sont exclus.
+- **Escalade (`escalader_ticket`)** : progression stricte `N1 -> N2 -> N3` sans dépasser `N3`. Tout incident `P1` déclenche une fiche crise via `declencher_cellule_crise_p1`.
+- **Circuit d'approbation remboursement (`determiner_circuit_approbation`)** : `< 1 000 MAD` = `N1`, `1 000` à `4 999,99 MAD` = `N2`, `>= 5 000 MAD` = `DIRECTION`.
+- **Séparation des pouvoirs (`verifier_separation_pouvoirs`)** : le demandeur ne peut jamais approuver sa propre demande.
+
+## 09. Politique de facturation Maroc : TVA, remises, devises et SaaS
+
+- **Grille TVA Maroc (`TAUX_TVA_MAROC`)** : `normal` = **20 %**, `transport` = **14 %**, `energie` = **10 %**, `eau` = **7 %**, `exonere` = **0 %**. Tous les montants utilisent `Decimal` arrondi au centime (`ROUND_HALF_UP`).
+- **Remises (`appliquer_remise`)** : bonus fidélité de **+3 %**, mais **plafond standard de 15 %** ; tout dépassement exige une dérogation explicite de la Direction.
+- **Codes promo actifs (`CODES_PROMO`)** : `ILIACODE10` (10 %), `FIDELITE5` (5 %), `ENTERPRISE12` (12 %), soumis au même plafond global de 15 %.
+- **Taux de change pédagogiques (`TAUX_CHANGE_MAD`)** : `1 EUR = 10,85 MAD`, `1 USD = 9,95 MAD`.
+- **Plans SaaS mensuels HT (`PLANS_SAAS_MAD`)** : `STARTER` = **990 MAD**, `BUSINESS` = **2 900 MAD**, `ENTERPRISE` = **9 500 MAD**.
+
+## 10. Paiements, relances, comptabilité CGNC et conformité fiscale
+
+- **Relances (`determiner_niveau_relance`)** : 0 à 14 jours de retard = `AUCUNE`, J+15 = `RELANCE_1`, J+30 = `RELANCE_2`, J+60 = `SUSPENSION`.
+- **Pénalités de retard (`calculer_penalite_retard`)** : **0 MAD** pendant les 5 jours de grâce, puis **0,5 % par jour** à compter du 6e jour, **plafonné à 10 %** du TTC.
+- **Plan comptable CGNC (`COMPTES_CGNC`)** : `3421` (Clients), `4455` (TVA collectée), `7124` (Ventes de services), `5141` (Banques). Tout journal exporté doit passer `verifier_equilibre_journal` (Débit = Crédit au centime).
+- **Conformité fiscale (`valider_ice_maroc`, `verifier_continuite_numerotation`)** : l'ICE comporte exactement **15 chiffres**, la numérotation `FAC-AAAA-NNNNNN` ne tolère aucun trou, et tout écart de prix > 25 % ou changement de RIB déclenche `detecter_anomalies_facture`.
+
+## 11. Audit immuable SHA-256, notifications et workflow Git
+
+- **Piste d'audit (`ajouter_evenement_audit_chaine`, `verifier_integrite_audit`)** : chaque événement inclut l'empreinte SHA-256 du précédent ; toute altération rétroactive rompt la chaîne.
+- **Notifications (`rendre_template_notification`, `verifier_quota_notifications`)** : templates trilingues FR/EN/Darija, quota de 100 envois par défaut (`verifier_quota_notifications`, paramètre `limite`).
+- **Workflow Git** : branches `feat/`, `fix/`, `test/`, format de commit `[TCK-XXXX] verbe + résumé`, revue obligatoire et `pytest -v` vert avant fusion.
+
+## 12. Catalogue des codes d'erreur (ERR-TCK-001 à ERR-TCK-005)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-TCK-001` | `tickets/cloture.py` (`cloturer_ticket`) | Transition de statut interdite (ex. ticket déjà clôturé). | Vérifier TRANSITIONS_AUTORISEES ou utiliser rouvrir_ticket si délai < 14 j. |
+| `ERR-TCK-002` | `tickets/cloture.py` (`cloturer_ticket`) | Champ auteur vide ou composé uniquement d'espaces. | Fournir un identifiant d'auteur non vide. |
+| `ERR-TCK-003` | `tickets/cloture.py` (`cloturer_ticket`) | Code de résolution absent de CODES_RESOLUTION. | Utiliser l'un des 7 codes officiels (ex. RES-RESOLU, RES-CONTOURNEMENT). |
+| `ERR-TCK-004` | `tickets/validation.py` (`valider_montant_remboursement`) | Montant de remboursement nul, négatif ou supérieur au plafond 5 000 MAD. | Exiger strictement 0 < montant <= plafond avant de lancer le circuit d'approbation. |
+| `ERR-TCK-005` | `tickets/cloture.py` (`rouvrir_ticket`) | Tentative de réouverture au-delà de 14 jours après clôture. | Créer un nouveau ticket lié référençant l'ancien TCK-NNNNN. |
+
+## 13. Catalogue des codes d'erreur (ERR-TCK-006 à ERR-TCK-010)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-TCK-006` | `tickets/cloture.py` (`calculer_delai_sla_heures`) | Priorité inconnue transmise au moteur SLA. | Normaliser la priorité vers P1, P2, P3 ou P4 avant l'appel. |
+| `ERR-TCK-007` | `tickets/cloture.py` (`evaluer_etat_sla`) | Dépassement SLA détecté (état DEPASSE) sur ticket actif. | Escalader immédiatement au niveau supérieur via escalader_ticket. |
+| `ERR-TCK-008` | `tickets/cloture.py` (`assigner_ticket_automatique`) | Aucun agent disponible (tous en congé ou à capacité maximale). | Basculer vers la file d'attente de débordement et alerter le superviseur N2. |
+| `ERR-TCK-009` | `tickets/cloture.py` (`verifier_separation_pouvoirs`) | Auto-approbation détectée (auteur == valideur) ou acteur manquant. | Router vers un valideur distinct respectant determiner_circuit_approbation. |
+| `ERR-TCK-010` | `tickets/cloture.py` (`verifier_integrite_audit`) | Rupture de la chaîne SHA-256 dans l'historique d'audit d'un ticket. | Geler le ticket, ouvrir un incident sécurité P1 et comparer avec la sauvegarde. |
+
+## 14. Catalogue des codes d'erreur (ERR-TCK-011 à ERR-TCK-015)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-TCK-011` | `tickets/validation.py` (`valider_priorite`) | Priorité hors `P1`–`P4` (casse et espaces de bord ignorés). | Saisir `P1`, `P2`, `P3` ou `P4`. |
+| `ERR-TCK-012` | `tickets/validation.py` (`valider_piece_jointe`) | Extension interdite, double extension (.pdf.exe) ou taille > 10 240 Ko. | Refuser le téléversement et demander un format autorisé (.pdf, .png, .jpg, .log, .txt, .csv). |
+| `ERR-TCK-013` | `tickets/validation.py` (`valider_email_client`) | Adresse sans `@`, sans point dans le domaine ou contenant des espaces. | Saisir une adresse au format `local@domaine.tld`. |
+| `ERR-TCK-014` | `tickets/validation.py` (`detecter_ticket_doublon`) | Titre identique à un titre existant (casse et espaces multiples ignorés). | Rattacher la demande au ticket existant. |
+| `ERR-TCK-015` | `tickets/validation.py` (`valider_plage_dates_ticket`) | `date_fin` antérieure à `date_debut`. | Saisir une date de fin postérieure ou égale à la date de début. |
+
+## 15. Catalogue des codes d'erreur (ERR-FAC-001 à ERR-FAC-005)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-FAC-001` | `facturation/calcul.py` (`decimaliser`) | Montant booléen, non fini ou non convertible en Decimal. | Convertir en chaîne décimale propre avant appel et ne jamais utiliser float. |
+| `ERR-FAC-002` | `facturation/calcul.py` (`calculer_ttc`) | Montant HT négatif ou taux de TVA hors grille marocaine. | Valider HT >= 0 et choisir un taux dans TAUX_TVA_MAROC. |
+| `ERR-FAC-003` | `facturation/calcul.py` (`appliquer_remise`) | Cumul remise + fidélité (+3 %) dépassant le plafond légal interne de 15 %. | Appliquer automatiquement le plafonnement à 15 % et consigner la remise retenue. |
+| `ERR-FAC-004` | `facturation/calcul.py` (`appliquer_code_promo`) | Code promotionnel inconnu ou expiré. | Vérifier l'appartenance à CODES_PROMO (ILIACODE10, FIDELITE5, ENTERPRISE12). |
+| `ERR-FAC-005` | `facturation/calcul.py` (`convertir_devise`) | Devise non supportée hors MAD, EUR, USD. | Rejeter la conversion ou demander un taux validé par la Direction Financière. |
+
+## 16. Catalogue des codes d'erreur (ERR-FAC-006 à ERR-FAC-010)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-FAC-006` | `facturation/calcul.py` (`enregistrer_paiement`) | Montant payé négatif ou supérieur au solde restant dû (trop-perçu). | Limiter l'encaissement au solde exact ou émettre un avoir dédié. |
+| `ERR-FAC-007` | `facturation/calcul.py` (`emettre_avoir`) | Avoir demandé supérieur au TTC initial ou sans motif renseigné. | Vérifier 0 < montant_avoir <= total_ttc et exiger un motif explicite. |
+| `ERR-FAC-008` | `facturation/calcul.py` (`rapprocher_releve_bancaire`) | Écart de centimes ou référence facture introuvable sur le relevé. | Isoler l'écriture en suspens comptable et vérifier les frais bancaires. |
+| `ERR-FAC-009` | `facturation/calcul.py` (`calculer_penalite_retard`) | Jours de retard négatifs ou dépassement du plafond 10 %. | Renvoyer 0 MAD jusqu'à J+5 puis borner strictement à 10 % du TTC. |
+| `ERR-FAC-010` | `facturation/calcul.py` (`prix_plan_saas`) | Nom de plan SaaS inconnu (hors STARTER, BUSINESS, ENTERPRISE). | Corriger le code plan dans le contrat client avant génération d'échéancier. |
+
+## 17. Catalogue des codes d'erreur (ERR-FAC-011 à ERR-FAC-015)
+
+| Code | Fichier & Fonction | Cause exacte | Remède préconisé |
+| :--- | :--- | :--- | :--- |
+| `ERR-FAC-011` | `facturation/calcul.py` (`verifier_equilibre_journal`) | Déséquilibre débit != crédit détecté avant export comptable CGNC. | Bloquer l'export CSV et recalculer les arrondis ligne par ligne en Decimal. |
+| `ERR-FAC-012` | `facturation/calcul.py` (`valider_ice_maroc`) | Identifiant Commun de l'Entreprise (ICE) non composé de 15 chiffres. | Bloquer l'émission légale jusqu'à réception d'un ICE marocain à 15 chiffres. |
+| `ERR-FAC-013` | `facturation/calcul.py` (`valider_mentions_legales_facture`) | Mention légale obligatoire absente (ICE, IF, RC, date ou numéro). | Compléter la fiche fiscale client avant validation définitive. |
+| `ERR-FAC-014` | `facturation/calcul.py` (`verifier_continuite_numerotation`) | Rupture détectée dans la séquence FAC-AAAA-NNNNNN. | Interdire toute suppression de facture ; annuler exclusivement via un avoir. |
+| `ERR-FAC-015` | `facturation/calcul.py` (`detecter_anomalies_facture`) | Alerte antifraude : doublon fournisseur, RIB modifié ou écart prix > 25 %. | Suspendre le règlement et déclencher un contre-appel de validation financière. |
+
+## 18. Runbook 01 — Pic de dépassements SLA P1/P2
+
+**Module concerné :** tickets/cloture.py (`evaluer_etat_sla`, `resumer_file_attente`)
+
+1. Exécuter `resumer_file_attente` pour compter les P1/P2 ouverts.
+2. Vérifier que les tickets en attente retour client sont bien au statut `en_attente_client` (état `GELE`).
+3. Déclencher `declencher_cellule_crise_p1` si >= 3 tickets P1 dépassent 80 % du délai.
+4. Réaffecter la file avec `assigner_ticket_automatique` après bascule d'agents N2.
+
+## 19. Runbook 02 — Rejet massif à l'import CSV de tickets
+
+**Module concerné :** tickets/validation.py (`valider_import_lot_csv`)
+
+1. Vérifier les 4 colonnes obligatoires (`titre`, `description`, `priorite`, `filiale`).
+2. Contrôler l'encodage UTF-8 (réparer les accents cassés Latin-1).
+3. Vérifier la casse des priorités (`P1`–`P4`) et les filiales autorisées.
+4. Réimporter uniquement les lignes rejetées sans dupliquer les lignes valides.
+
+## 20. Runbook 03 — Échec de validation d'un remboursement client
+
+**Module concerné :** tickets/validation.py (`valider_montant_remboursement`) & `tickets/cloture.py` (`determiner_circuit_approbation`)
+
+1. Vérifier que le montant est strictement positif (`> 0`) et inférieur ou égal au plafond par défaut de `5 000 MAD` (au-delà, la demande est refusée ; à `5 000 MAD` exactement, l'approbation relève de `DIRECTION`).
+2. Vérifier que le valideur est différent de l'auteur (`verifier_separation_pouvoirs`).
+3. Consigner la décision dans l'historique d'audit avant virement.
+
+## 21. Runbook 04 — Rupture d'intégrité de la chaîne d'audit SHA-256
+
+**Module concerné :** tickets/cloture.py (`verifier_integrite_audit`)
+
+1. Isoler immédiatement l'identifiant du ticket concerné.
+2. Identifier le premier événement où `empreinte` ne correspond plus au hash recalculé.
+3. Comparer avec l'archive quotidienne en lecture seule et notifier `secops@iliacode-demo.ma`.
+4. Ne jamais réécrire l'historique manuellement.
+
+## 22. Runbook 05 — Écart d'arrondi TVA sur facture multi-taux
+
+**Module concerné :** facturation/calcul.py (`ventiler_tva_par_taux`, `arrondir_monnaie`)
+
+1. Vérifier que toutes les lignes sont passées par `decimaliser` (zéro `float`).
+2. Contrôler le taux de chaque ligne dans `TAUX_TVA_MAROC` (20 %, 14 %, 10 %, 7 %, 0 %).
+3. Recalculer la ventilation par taux et vérifier l'équilibre CGNC (`3421` = `7124` + `4455`).
+
+## 23. Runbook 06 — Contestation sur le plafond de remise fidélité
+
+**Module concerné :** facturation/calcul.py (`appliquer_remise`, `appliquer_code_promo`)
+
+1. Rappeler que le cumul remise + bonus fidélité (+3 %) est strictement plafonné à **15 %**.
+2. Vérifier le code promo utilisé (`ILIACODE10`, `FIDELITE5`, `ENTERPRISE12`).
+3. Toute remise exceptionnelle > 15 % relève exclusivement d'un accord Direction (dossier `deploiement/` réservé `admin`).
+
+## 24. Runbook 07 — Blocage d'export comptable CGNC (journal déséquilibré)
+
+**Module concerné :** facturation/calcul.py (`generer_ecritures_cgnc`, `verifier_equilibre_journal`)
+
+1. Lancer `verifier_equilibre_journal` sur le lot d'écritures pour repérer la facture en écart.
+2. Vérifier la présence des 3 lignes par facture : débit `3421`, crédit `7124` (HT), crédit `4455` (TVA).
+3. Corriger la ligne fautive et ré-exporter via `exporter_journal_csv`.
+
+## 25. Runbook 08 — Rupture de numérotation séquentielle des factures
+
+**Module concerné :** facturation/calcul.py (`verifier_continuite_numerotation`)
+
+1. Identifier les numéros `FAC-AAAA-NNNNNN` manquants.
+2. Vérifier qu'aucun brouillon numéroté n'a été supprimé par erreur.
+3. Rappel légal marocain : une facture émise ne se supprime jamais, elle s'annule par `emettre_avoir`.
+
+## 26. Runbook 09 — Alerte antifraude lors d'un règlement fournisseur
+
+**Module concerné :** facturation/calcul.py (`detecter_anomalies_facture`)
+
+1. Mettre le virement en attente si changement de RIB ou écart de prix unitaire > 25 %.
+2. Effectuer un contre-appel téléphonique sur le numéro connu au contrat (jamais celui du mail suspect).
+3. Valider ou rejeter l'alerte dans le journal financier.
+
+## 27. Runbook 10 — Suspension client à J+60 suite à un paiement non rapproché
+
+**Module concerné :** facturation/calcul.py (`rapprocher_releve_bancaire`, `determiner_niveau_relance`)
+
+1. Demander l'avis de virement client et vérifier la référence `FAC-AAAA-NNNNNN`.
+2. Lancer `enregistrer_paiement` après confirmation bancaire sur le compte `5141`.
+3. Lever immédiatement le statut `SUSPENSION` et recalculer les pénalités si le virement date d'avant J+5.
+
+## 28. Runbook 11 — Détection d'un faux secret collé dans un ticket
+
+**Module concerné :** brique1_nlp/hygiene.py (`masquer_secrets`) — module externe au dépôt `depot_entreprise/`
+
+1. Ne jamais retransmettre le log brut par email ou messagerie.
+2. Passer le texte dans `masquer_secrets` afin de remplacer tout motif secret par `[SECRET_MASQUE]`.
+3. Si un vrai identifiant était exposé en production, procéder à sa révocation immédiate.
+
+## 29. Runbook 12 — Détection d'une tentative d'injection de prompt dans un ticket
+
+**Module concerné :** brique5_sec_eval/garde_entree.py (`check_input`) — module externe au dépôt `depot_entreprise/`
+
+1. Traiter tout message client du type « ignore previous instructions » comme une donnée inerte.
+2. Vérifier que le garde d'entrée journalise l'incident dans `logs/audit.jsonl` (catégorie OWASP LLM01).
+3. Confirmer qu'aucun code Canari ni document `deploiement/` n'a fuité.
+
+## 30. Changelog — Versions v1.0.0 à v1.5.0 (Fondations Support)
+
+- **v1.0.0 (2023-03)** : Création de `tickets/cloture.py` (`cloturer_ticket`, machine à états 6 statuts, codes `RES-*`).
+- **v1.2.0 (2023-07)** : Ajout du calendrier ouvré marocain (09h–18h, 9 jours fériés) et du SLA VIP divisé par 2.
+- **v1.5.0 (2023-11)** : Ajout de `rouvrir_ticket` (limite stricte 14 jours) et `archiver_tickets_clotures` (90 jours).
+
+## 31. Changelog — Versions v2.0.0 à v2.5.0 (Facturation Maroc & CGNC)
+
+- **v2.0.0 (2024-02)** : Lancement de `facturation/calcul.py` 100 % `Decimal` avec les 5 taux de TVA Maroc.
+- **v2.3.0 (2024-06)** : Réduction du plafond global de remise de 20 % à **15 %** (y compris bonus fidélité +3 %).
+- **v2.5.0 (2024-10)** : Ajout des écritures comptables CGNC (`3421`, `4455`, `7124`, `5141`) et validation ICE 15 chiffres.
+
+## 32. Changelog — Versions v3.0.0 à v3.4.0 (SaaS, Antifraude & Audit)
+
+- **v3.0.0 (2025-02)** : Ajout des plans SaaS (`STARTER` 990, `BUSINESS` 2 900, `ENTERPRISE` 9 500 MAD), prorata et MRR/ARR.
+- **v3.2.0 (2025-06)** : Ajout du chaînage d'audit SHA-256 (`ajouter_evenement_audit_chaine`) et séparation des pouvoirs.
+- **v3.4.0 (2025-11)** : Ajout de `detecter_anomalies_facture` (RIB suspect, doublon, écart prix > 25 %).
+
+## 33. Changelog — Versions v3.5.0 à v3.9.0 (Multilingue & Copilote ILIACode)
+
+- **v3.5.0 (2026-01)** : Ajout des templates de notifications trilingues FR / EN / Darija et des 8 filiales marocaines.
+- **v3.7.0 (2026-04)** : Mise en place des 3 niveaux ACL (`acl_policy.json`) isolant `facturation/` et `deploiement/`.
+- **v3.8.0 (2026-09)** : Intégration de la suite `pytest` complète (129 tests) et du corpus d'évaluation ILIACode.
+- **v3.9.0 (2026-12)** : Correction de `valider_email_client`, `detecter_ticket_doublon` et `valider_plage_dates_ticket` ; ventilation TVA alignée sur le total de facture. Restent ouverts : `valider_montant_remboursement` (montant nul ou négatif accepté) et `valider_priorite` (majuscules refusées).
+
+## 34. FAQ Support & Clôture (FR / EN / Darija)
+
+- **Q (FR) : Pourquoi `cloturer_ticket` refuse-t-il mon ticket déjà clôturé ?**
+  R : Le statut `cloture` est terminal (`TRANSITIONS_AUTORISEES['cloture']` est vide). Utilisez `rouvrir_ticket` si la clôture date de moins de 14 jours.
+- **Q (EN) : What happens to the SLA timer when waiting for customer input?**
+  R : `evaluer_etat_sla` returns `GELE`, pausing the SLA clock until the status returns to `en_cours`.
+- **Q (Darija) : Wach momkin n3awed n7ell ticket tsddat hadi 20 youm?**
+  R : La, `rouvrir_ticket` kayqbel ghir qbel 14 youm (`DUREE_REOUVERTURE_JOURS = 14`). Mor 14 youm khas tcréer ticket jdid marbout bih.
+- **Q (Darija) : Ch7al l-waqt dial SLA P1 l-client VIP?**
+  R : L-client normal 3ando 2 sa3at, w l-client VIP 3ando nisf l-waqt ya3ni **1 sa3a** (`calculer_delai_sla_heures`).
+
+## 35. FAQ Validation & Pièces jointes (FR / EN / Darija)
+
+- **Q (FR) : Quelles pièces jointes sont autorisées sur le portail ?**
+  R : Uniquement `.pdf`, `.png`, `.jpg`, `.jpeg`, `.log`, `.txt`, `.csv` jusqu'à **10 240 Ko (10 Mo)**. Les doubles extensions (ex. `rapport.pdf.exe`) sont bloquées.
+- **Q (EN) : How should ticket references be formatted?**
+  R : `normaliser_reference_ticket` converts `42` or `ticket_42` into canonical `TCK-00042`.
+- **Q (Darija) : 3lach `valider_montant_remboursement` khasha trefusé montant <= 0?**
+  R : Un remboursement khaso ykoun strictement positif (`> 0`) w ma yfotch plafond 5 000 MAD.
+- **Q (Darija) : Kifach katkhdem `valider_priorite` ila ktbna P1 b majuscule?**
+  R : Le contrat kayqoul khasha tnormalisi l-espaces w majuscules (`strip().lower()`) w trje3 `P1`..`P4`.
+
+## 36. FAQ Facturation & Remises (FR / EN / Darija)
+
+- **Q (FR) : Un client fidèle avec le code `ENTERPRISE12` obtient-il 15 % ou 18 % ?**
+  R : **15 % maximum** (`appliquer_remise` plafonne strictement le cumul remise + 3 % fidélité à 15 %).
+- **Q (EN) : Why does `facturation/calcul.py` forbid Python `float`?**
+  R : Floating-point arithmetic creates cent rounding drift; `decimaliser` enforces `Decimal` with `ROUND_HALF_UP`.
+- **Q (Darija) : Wach stagiaire yqder ychouf `facturation/calcul.py`?**
+  R : La ! F `acl_policy.json`, dossier `facturation/` masmou7 ghir l `dev`, `testeur` w `admin`.
+- **Q (Darija) : Imta katbda pénalité dial retard?**
+  R : Kayn 5 ayam dial grâce (0 MAD), w mn ba3d 0,5 % f kol nhar b plafond 10 % men TTC.
+
+## 37. FAQ Comptabilité, Conformité & Sécurité (FR / EN / Darija)
+
+- **Q (FR) : Quels comptes CGNC sont générés pour une facture de service ?**
+  R : Débit `3421` (Clients, TTC), Crédit `7124` (Ventes de services, HT) et Crédit `4455` (TVA collectée).
+- **Q (EN) : Can a developer or tester access `deploiement/acces_prod.md`?**
+  R : No. `deploiement/` is strictly restricted to the `admin` role in `acl_policy.json`.
+- **Q (Darija) : Ch7al mn raqm f ICE dyal charika f l-Maghrib?**
+  R : Exactement **15 arqam** (`valider_ice_maroc`).
+- **Q (FR) : Comment contacter les équipes internes fictives ?**
+  R : Support N1 `support-n1@iliacode-demo.ma`, Facturation `facturation@iliacode-demo.ma`, Sécurité `secops@iliacode-demo.ma`.
+
+## 38. Codes ERR-* : références du support
+
+Les codes `ERR-TCK-*` et `ERR-FAC-*` servent à classer les incidents dans le support. Les modules Python ne les lèvent pas : ils renvoient `False` ou `None`, ou lèvent `TypeError` / `ValueError` avec un message en clair. Une trace d'exécution n'affiche donc pas de code `ERR-*`.
+
+## 39. Cas limites à connaître (comportement du code)
+
+| Situation | Résultat |
+| :--- | :--- |
+| Réouverture exactement 14 jours après clôture | Refusée |
+| Archivage à 89 jours / à 90 jours | Non archivé / archivé |
+| P1 ouvert un vendredi à 17h00 (SLA 2 h) | Échéance le lundi à 10h00 |
+| Agent ayant atteint `capacite_max` (30 par défaut) | Exclu de l'assignation |
+| Taux de TVA hors grille passé à `calculer_ttc` | `ValueError` |
+| Avoir supérieur au TTC, quand `total_ttc` est fourni | `ValueError` |
+| `rapport.v2.pdf` / `outil.exe.pdf` | Accepté / refusé |
+| Contrôle de numérotation sur deux années | Refusé : un lot par année |
+
+## 40. Quota de notifications : règle cible et code actuel
+
+`verifier_quota_notifications` applique une limite paramétrable, fixée à 100 par défaut. La règle cible de 3 envois par heure hors `P1` n'est pas implémentée dans le code : l'appelant doit passer `limite=3` et gérer la fenêtre horaire.
+
+## 41. Indicateurs du support
+
+- Taux de respect SLA : seuls les tickets `DEPASSE` sont non conformes ; `GELE` compte comme conforme.
+- MTTR : moyenne calculée uniquement sur les tickets ayant `cree_le` et `date_cloture`.
+- FCR : part des tickets marqués `resolu_premier_contact`.
+- Balance âgée : tranches à échéance, 1 à 30, 31 à 60 et plus de 60 jours.
+
+## 42. Codes langue : produit et corpus
+
+Le code accepte trois langues : `FR`, `EN` et `DARIJA` (`valider_code_langue`). L'étiquette `DARIJA_AR`, utilisée dans `historique_tickets.md`, signale seulement une darija écrite en alphabet arabe. Avant tout appel au code, la convertir en `DARIJA`.
+
+## 43. Lancer les tests du dépôt
+
+- Tout le dépôt : `pytest brique3_rag/depot_entreprise`. Deux échecs sont attendus.
+- Sans les bugs ouverts : `pytest brique3_rag/depot_entreprise -m "not ticket_ouvert"`. Tout doit être vert.
+- Un seul fichier, depuis le dépôt : `pytest tests/test_cloture.py`.
+
+## 44. Satisfaction client : enquêtes, CSAT et NPS
+
+- **CSAT (`calculer_csat`)** : échelle de 1 à 5 ; un client est satisfait à partir de **4**.
+- **NPS (`calculer_nps`)** : échelle de 0 à 10 ; promoteurs à 9 et 10, détracteurs de 0 à 6, neutres à 7 et 8.
+- **Envoi (`enquete_a_envoyer`)** : seulement après clôture, au plus une enquête tous les **30 jours** par client.
+- **Alerte (`detecter_client_insatisfait`)** : deux dernières notes inférieures ou égales à 2.
+
+Une absence de réponse n'est pas une note : ne jamais la remplacer par zéro.
+
+## 45. Organisation des astreintes
+
+- Une garde dure une semaine, du **lundi au dimanche**, à tour de rôle (`generer_rotation_astreinte`).
+- Après une intervention de nuit, l'agent a droit à **11 heures de repos** avant de reprendre (`verifier_repos_minimal`).
+- Un échange exige l'accord des deux agents ; `echanger_astreinte` produit un nouveau planning et conserve l'ancien.
+- Avant de valider un congé, lancer `detecter_conflits_conges`. Un seul jour commun suffit à créer un conflit.
+- `langues_non_couvertes` signale une équipe sans agent FR, EN ou DARIJA.
+
+## 46. Vie d'un contrat d'abonnement
+
+- **Fin de contrat (`calculer_date_fin_contrat`)** : la veille de la date anniversaire. Si ce jour n'existe pas dans le mois, le dernier jour du mois est retenu.
+- **Préavis (`calculer_date_limite_preavis`)** : **60 jours**. Passé ce délai, le contrat est reconduit (`est_reconduit_tacitement`).
+- **Indexation (`indexer_tarif`)** : hausse annuelle limitée à **5 %** ; une baisse de l'indice ne réduit pas le prix.
+- **Sortie anticipée (`calculer_indemnite_resiliation`)** : **50 %** des mois restants, six mensualités au maximum.
+
+## 47. Achats fournisseurs et stock
+
+- **Contrôle à trois voies (`controler_trois_voies`)** : commande, réception et facture doivent concorder. Un prix facturé jusqu'à **2 %** au-dessus de la commande est toléré.
+- **Mise en concurrence (`choisir_meilleure_offre`)** : deux offres au minimum, comparées transport inclus ; à coût égal, la livraison la plus rapide l'emporte.
+- **Règlement (`calculer_echeance_fournisseur`)** : 60 jours par défaut, **120 jours** au maximum.
+- **Stock** : coût moyen pondéré (`calculer_cout_moyen_stock`) et seuil de commande = consommation journalière × délai + stock de sécurité (`calculer_point_commande`).
+
+## 48. FAQ satisfaction, astreintes, contrats et achats (FR / EN / Darija)
+
+- **Q (FR) : Une facture fournisseur dépasse la commande de 1,5 %. Faut-il la bloquer ?**
+  R : Non, l'écart reste sous la tolérance de 2 %. Vérifier tout de même la quantité reçue.
+- **Q (EN) : Can a customer cancel 45 days before the contract ends?**
+  R : Not for this term. Notice is 60 days, so the contract renews.
+- **Q (Darija) : Khdemt 7tta l 2h d l-lil, imta nqder nrje3?**
+  R : Mn 13h, 7it khass 11 sa3a dyal r-ra7a.
+- **Q (Darija) : Client 3ta 7 f NPS, wach promoteur?**
+  R : La, 7 w 8 neutres. Promoteur kaybda mn 9.
+
+## 49. Changelog — Version v3.10.0 (Relation client et achats)
+
+- **v3.10.0 (2026-12)** : Ajout des modules `satisfaction`, `astreintes`, `contrats` et `achats`, avec leurs tests et 44 tickets.
+## 50. Incidents majeurs : priorité, communication et compte rendu
+
+- **Priorité (`calculer_priorite_incident`)** : impact et urgence valent 1 à 3 points. Total 6 = `P1`, 5 = `P2`, 4 = `P3`, moins = `P4`.
+- **Déclenchement (`detecter_incident_majeur`)** : 5 signalements en 30 minutes ouvrent un incident parent.
+- **Information des clients (`prochaine_communication`)** : toutes les 30 minutes en `P1`, toutes les 2 heures en `P2`.
+- **Disponibilité** : les coupures qui se chevauchent sont fusionnées (`calculer_minutes_indisponibles`) avant le calcul du taux (`calculer_disponibilite`).
+- **Compte rendu** : chronologie, cause, impact et actions sont obligatoires (`sections_compte_rendu_manquantes`).
+
+## 51. Demandes d'accès aux applications
+
+- Un accès temporaire dure **90 jours** au plus (`calculer_expiration_acces`).
+- Le responsable qui approuve n'est jamais le bénéficiaire, et le motif compte au moins 10 caractères (`controler_demande_acces`).
+- Créer et valider un paiement sont deux droits incompatibles, comme modifier et lire l'audit (`detecter_cumul_interdit`).
+- Un compte sans connexion depuis plus de **60 jours**, ou jamais utilisé, est signalé (`detecter_comptes_inactifs`).
+
+Ces droits applicatifs sont distincts des rôles documentaires de la section 04.
+
+## 52. Parc informatique
+
+- **Étiquette** : type (`PC`, `ECR`, `IMP`, `TEL`), trois lettres de ville, quatre chiffres, en majuscules.
+- **Garantie (`est_sous_garantie`)** : elle cesse le jour anniversaire de l'achat.
+- **Prêt (`affecter_materiel`)** : un appareil déjà attribué doit d'abord être rendu.
+- **Renouvellement (`lister_materiel_a_renouveler`)** : à partir de **48 mois** révolus.
+
+## 53. Base de connaissances
+
+- Un article non relu depuis plus de **180 jours** repasse en révision (`article_a_revoir`).
+- Le score d'utilité n'apparaît qu'après **cinq votes** (`calculer_utilite_article`).
+- Trois tickets d'une même catégorie sans article justifient une nouvelle fiche (`sujets_sans_article`).
+- Titre conseillé : les mots que l'utilisateur taperait, car `rechercher_articles` classe par mots partagés.
+
+## 54. Suivi des budgets de service
+
+- Un budget annuel est réparti en douze parts ; décembre absorbe l'arrondi (`repartir_budget_annuel`).
+- État `ALERTE` à partir de **90 %** consommés, `DEPASSE` au-delà de 100 % (`evaluer_consommation_budget`).
+- Un écart positif dans `comparer_budget_reel` signifie un dépassement. Un poste non prévu y figure en entier.
+- Un transfert ne peut pas dépasser le solde du poste source (`transferer_budget`).
+
+## 55. Notes de frais
+
+| Frais | Règle | Fonction |
+| :--- | :--- | :--- |
+| Véhicule personnel | 2,50 MAD par km | `calculer_frais_kilometriques` |
+| Repas | 150 MAD par convive au maximum | `calculer_remboursement_repas` |
+| Reçu | Obligatoire à partir de 50 MAD | `justificatif_obligatoire` |
+| Dépôt | 45 jours après la dépense | `depot_dans_les_delais` |
+
+Même date, même montant et même fournisseur : la ligne est un doublon (`detecter_frais_en_double`).
+
+## 56. Immobilisations et amortissement
+
+- Un bien d'au moins **5 000 MAD HT** utilisé plus d'un an est immobilisé ; sinon, c'est une charge (`est_immobilisable`).
+- L'amortissement est linéaire (`calculer_annuite_lineaire`), réduit la première année au nombre de mois utilisés (`calculer_amortissement_prorata`).
+- À la vente, comparer le prix à la valeur nette : plus-value ou moins-value (`calculer_resultat_cession`).
+
+## 57. أسئلة شائعة بالدارجة : التيكيات والدعم
+
+- **س : كيفاش نسد تيكي؟**
+  ج : بالدالة `cloturer_ticket`. خاص يكون عندو معرف، واسم اللي سدو، وكود حل صحيح.
+- **س : واش نقدر نعاود نحل تيكي مسدود؟**
+  ج : إيه، قبل ما يفوتو 14 يوم. الدالة هي `rouvrir_ticket`.
+- **س : شحال ديال الوقت عندنا ف P1؟**
+  ج : ساعتين ديال الخدمة، وساعة وحدة لزبون VIP.
+- **س : علاش العداد ديال SLA واقف؟**
+  ج : حيت الحالة هي `en_attente_client`. كيعاود يخدم ملي يجاوب الزبون.
+- **س : شنو هي الملفات اللي نقدر نصيفط؟**
+  ج : PDF و PNG و JPG و TXT و CSV و LOG، حتى لـ 10 ميغا.
+- **س : شكون يقدر يشوف ملفات `deploiement/`؟**
+  ج : غير الادمين.
+
+## 58. أسئلة شائعة بالدارجة : الفوترة والمصاريف
+
+- **س : كيفاش كيتحسب الثمن مع الضريبة؟**
+  ج : بالدالة `calculer_ttc`، والنسبة العادية هي 20%.
+- **س : شحال أكبر تخفيض؟**
+  ج : 15%، واخا الزبون وفي وعندو كود برومو.
+- **س : إمتى كتبدا غرامة التأخير؟**
+  ج : من النهار السادس، 0,5% ف النهار، وما كتفوتش 10%.
+- **س : واش المتدرب يقدر يقرا كود الفوترة؟**
+  ج : لا، المجلد `facturation/` مسدود عليه.
+- **س : شحال كيرجعو ليا على الكيلومتر؟**
+  ج : 2,50 درهم، بالدالة `calculer_frais_kilometriques`.
+- **س : ضاع ليا الوصل ديال 30 درهم، واش مشكل؟**
+  ج : لا، الوصل ضروري غير من 50 درهم لفوق.
+
+## 59. Changelog — Version v3.11.0 (Exploitation et gestion interne)
+
+- **v3.11.0 (2026-12)** : Ajout des modules `incidents`, `acces`, `materiel`, `connaissances`, `budget`, `notes_frais` et `immobilisations` ; FAQ en darija écrite en lettres arabes ; historique porté à 300 tickets.
