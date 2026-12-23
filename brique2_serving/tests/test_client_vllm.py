@@ -15,6 +15,8 @@ from brique2_serving.client_vllm import (
     charger_reglages,
     demander,
     formulaire,
+    verifier_refus_sans_cle,
+    verifier_sante_vllm,
 )
 
 
@@ -65,7 +67,8 @@ def test_formulaire_type_demande_inconnu() -> None:
     with pytest.raises(ValueError):
         formulaire([{"role": "user", "content": "test"}], type_demande="inconnu")
 
-
+# Mock client/transport réseau pour tester les fonctions 
+# Le tests avec le vrai serveur en utulisant ces fonctions sont dans l’étape 6 de launch_vllm.ipynb
 def _creer_mock_client(cle_attendue: str = "secret-iliacode-2026") -> httpx.Client:
     def handler(request: httpx.Request) -> httpx.Response:
         auth = request.headers.get("Authorization")
@@ -89,11 +92,12 @@ def _creer_mock_client(cle_attendue: str = "secret-iliacode-2026") -> httpx.Clie
             },
         )
 
+    # httpx.MockTransport : simulent le serveur et ne contactent pas vLLM
     return httpx.Client(transport=httpx.MockTransport(handler))
 
 
-def test_demander_refus_401_sans_cle() -> None:
-    """Verifie qu un HTTP 401 simule est transforme en VLLMAuthError quand la cle est absente."""
+def test_demander_convertit_401_simule_en_auth_error() -> None:
+    """Test unitaire : verifie qu'une reponse HTTP 401 simulee devient VLLMAuthError."""
     with _creer_mock_client() as mock_client:
         with pytest.raises(VLLMAuthError):
             demander(
@@ -127,3 +131,79 @@ def test_demander_authentifie_normal_et_streaming() -> None:
             client=mock_client,
         )
         assert "".join(list(flux)) == "Bonjour ILIACode!"
+
+
+
+def test_verifier_sante_vllm_interroge_models_avec_cle(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verifie l'URL et l'authentification de /v1/models ainsi que le JSON retourne."""
+    requetes: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requetes.append(request)
+        return httpx.Response(200, json={"data": [{"id": "modele-test"}]})
+
+    client_original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: client_original(
+        transport=httpx.MockTransport(handler), timeout=kwargs.get("timeout")
+    ))
+    resultat = verifier_sante_vllm(
+        url_vllm="http://mock-vllm.local/v1/",
+        api_key="cle-valide",
+        timeout=3.0,
+    )
+
+    assert resultat == {"data": [{"id": "modele-test"}]}
+    assert len(requetes) == 1
+    assert str(requetes[0].url) == "http://mock-vllm.local/v1/models"
+    assert requetes[0].headers["Authorization"] == "Bearer cle-valide"
+
+
+def test_verifier_sante_vllm_leve_auth_error_sur_401(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verifie qu'un refus d'authentification de /v1/models devient VLLMAuthError."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(401, json={"error": "Unauthorized"})
+
+    client_original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: client_original(
+        transport=httpx.MockTransport(handler), timeout=kwargs.get("timeout")
+    ))
+    with pytest.raises(VLLMAuthError):
+        verifier_sante_vllm(url_vllm="http://mock-vllm.local", api_key="cle-invalide")
+
+
+def test_verifier_sante_vllm_propage_les_autres_erreurs_http(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verifie qu'une erreur HTTP autre que 401 reste une httpx.HTTPStatusError."""
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(503, json={"error": "Unavailable"})
+
+    client_original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: client_original(
+        transport=httpx.MockTransport(handler), timeout=kwargs.get("timeout")
+    ))
+    with pytest.raises(httpx.HTTPStatusError):
+        verifier_sante_vllm(url_vllm="http://mock-vllm.local/v1", api_key="cle-valide")
+
+
+@pytest.mark.parametrize(
+    ("status_code", "attendu"),
+    [(401, True), (200, False), (403, False)],
+)
+def test_verifier_refus_sans_cle(
+    monkeypatch: pytest.MonkeyPatch, status_code: int, attendu: bool
+) -> None:
+    """Verifie que le contrôle renvoie True uniquement si le serveur répond 401 sans en-tête Authorization."""
+    requetes: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        requetes.append(request)
+        return httpx.Response(status_code)
+
+    client_original = httpx.Client
+    monkeypatch.setattr(httpx, "Client", lambda **kwargs: client_original(
+        transport=httpx.MockTransport(handler), timeout=kwargs.get("timeout")
+    ))
+
+    assert verifier_refus_sans_cle(url_vllm="http://mock-vllm.local/v1/") is attendu
+    assert len(requetes) == 1
+    assert str(requetes[0].url) == "http://mock-vllm.local/v1/models"
+    assert "Authorization" not in requetes[0].headers
