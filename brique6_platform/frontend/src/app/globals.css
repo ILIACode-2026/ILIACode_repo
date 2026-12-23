@@ -11,7 +11,7 @@ body {
   height: 100dvh;
   display: flex;
   align-items: center;
-  background: #dddee2 url("/room.webp") center / 100% 100% no-repeat;
+  background: #c3c9df;
   font-family: "Inter Variable", sans-serif;
   color: #171717;
   letter-spacing: -.035em;
