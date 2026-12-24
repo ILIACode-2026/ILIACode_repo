@@ -1,9 +1,11 @@
 import "@fontsource-variable/inter/index.css";
 import "./globals.css";
+
 export const metadata = {
-  title: "ILIACode · Platform",
-  description: "AI coding workspace",
+  title: "ILIACode · Coding Workspace",
+  description: "Sovereign AI coding assistant platform (Brique 6)",
 };
+
 export default function RootLayout({
   children,
 }: {

@@ -1,4 +1,7 @@
 __pycache__/
+.env
+.env.*
+!.env.example
 logs/*/
 !logs/sessions/
 .pytest_cache/
