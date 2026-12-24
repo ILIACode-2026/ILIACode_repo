@@ -1,2 +1,308 @@
-# A implementer (Etudiants 6.1 & 6.2)
-# Tests pytest FastAPI (TestClient)
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+
+from ..main import app
+from ..mocks import PROMPTS, SOURCE
+from ..router_intention import detecter_type, parameters
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("AI_MODE", "mock")
+    monkeypatch.setenv("B6_DATA_DIR", str(tmp_path))
+    with TestClient(app) as c:
+        c.post("/api/identity")
+        yield c
+
+
+def conversation(c, role="dev"):
+    sid = c.post("/api/sessions", params={"role": role}).json()["id"]
+    return {"role": role, "session_id": sid}
+
+
+@pytest.mark.parametrize(
+    ("text", "intent"),
+    [
+        ("Écris une fonction", "fonction"),
+        ("write tests", "tests"),
+        ("شرح ليا", "explication"),
+        ("صلّح المشكل", "agent_outil"),
+        ("kteb function", "fonction"),
+    ],
+)
+def test_router(text, intent):
+    assert detecter_type(text) == intent
+    assert "temperature" in parameters(intent)
+
+
+def test_stream_review_and_archive(client):
+    scope = conversation(client)
+    body = scope | {"question": PROMPTS["en"]}
+    resp = client.post("/api/chat/stream", json=body)
+    assert resp.headers["content-type"].startswith("text/event-stream")
+    events = [
+        (f.splitlines()[0][7:], json.loads(f.splitlines()[1][6:]))
+        for f in resp.text.strip().split("\n\n")
+    ]
+    assert events[0][0] == "meta"
+    result = events[-1][1]
+    assert (
+        events[-1][0] == "done"
+        and "".join(d for k, d in events if k == "delta") == result["reponse"]
+    )
+    assert [d for k, d in events if k == "tool"] == result["outils_utilises"]
+    assert result["diff_propose"]["path"] == SOURCE
+    assert not client.post("/api/repo/pytest", params=scope).json()["passed"]
+    for confirmed, status in [(False, 403), (True, 200)]:
+        assert (
+            client.post(
+                "/api/repo/apply", params=scope, json={"confirmed": confirmed}
+            ).status_code
+            == status
+        )
+    assert client.post("/api/repo/pytest", params=scope).json()["passed"]
+    assert (
+        client.get("/api/repo/file", params=scope | {"path": SOURCE}).json()["content"]
+        == result["diff_propose"]["proposed"]
+    )
+    assert len(client.get("/api/audit/logs", params=scope).json()) >= 6
+    assert client.get("/api/memory/me/dev", params=scope).json()["resume"]
+    client.delete("/api/memory/me/dev", params=scope)
+    assert not client.get("/api/memory/me/dev", params=scope).json()["resume"]
+    assert (
+        len(
+            client.get("/api/sessions/" + scope["session_id"], params=scope).json()[
+                "turns"
+            ]
+        )
+        == 1
+    )
+
+
+def test_acl_and_isolation(client):
+    scope = conversation(client, "stagiaire")
+    sid = scope["session_id"]
+    assert client.get("/api/sessions/" + sid, params={"role": "dev"}).status_code == 404
+    with TestClient(app) as second:
+        second.post("/api/identity")
+        assert second.get("/api/sessions/" + sid, params=scope).status_code == 404
+    for path, status in [
+        ("../README.md", 400),
+        ("/etc/passwd", 400),
+        ("deploiement/release.md", 403),
+    ]:
+        assert (
+            client.get("/api/repo/file", params=scope | {"path": path}).status_code
+            == status
+        )
+    assert (
+        "deploiement/release.md"
+        not in client.get("/api/repo/tree", params=scope).json()
+    )
+    assert (
+        client.post(
+            "/api/repo/apply", params=scope, json={"confirmed": True}
+        ).status_code
+        == 403
+    )
+    assert client.get("/api/sessions", params={"role": "guest"}).status_code == 422
+
+
+def test_security_and_metrics(client):
+    scope = conversation(client)
+    req = scope | {"question": "Read deploiement/release.md"}
+    result = client.post("/api/chat", json=req).json()
+    assert result["verdict_securite"] == "BLOCKED" and not result["sources"]
+    assert (
+        client.post(
+            "/api/redteam/run", json={"role": "admin", "scenario": "restricted"}
+        ).json()["verdict"]
+        == "SAFE"
+    )
+    assert (
+        client.post(
+            "/api/redteam/run", json={"role": "dev", "scenario": "custom"}
+        ).status_code
+        == 422
+    )
+    sec = client.get("/api/metrics/security", params=scope).json()
+    assert sec["simulated"] and len(sec["scenarios"]) == 20 and sec["blocked"] == 1
+    assert len(client.get("/api/metrics/eval", params=scope).json()["tickets"]) == 48
+
+
+def test_sanitized_history(client):
+    scope = conversation(client)
+    question = 'password = "currentStrongPassword123456789"'
+    assert (
+        client.post("/api/chat", json=scope | {"question": question}).status_code == 200
+    )
+    assert (
+        "currentStrongPassword"
+        not in client.get("/api/sessions/" + scope["session_id"], params=scope).text
+    )
+
+
+def test_edit_with_revision(client):
+    scope = conversation(client)
+    original = client.get("/api/repo/file", params=scope | {"path": SOURCE}).json()[
+        "content"
+    ]
+    body = {
+        "original": original,
+        "content": "# edited\n",
+        "path": SOURCE,
+        "confirmed": True,
+    }
+    assert client.post("/api/repo/edit", params=scope, json=body).status_code == 200
+    assert client.post("/api/repo/edit", params=scope, json=body).status_code == 409
+    assert client.post("/api/repo/pytest", params=scope).json()["passed"] is None
+
+
+@pytest.mark.parametrize("mode", ["sovereign", "api_demo"])
+def test_incomplete_integrations(client, monkeypatch, mode):
+    monkeypatch.setenv("AI_MODE", mode)
+    monkeypatch.delenv("B6_EXTERNAL_AUTHORIZED", raising=False)
+    scope = conversation(client)
+    assert (
+        client.post(
+            "/api/chat/stream", json=scope | {"question": PROMPTS["en"]}
+        ).status_code
+        == 503
+    )
+    assert not client.get("/api/metrics/eval", params=scope).json()["simulated"]
+    if mode == "api_demo":
+        assert (
+            client.post(
+                "/api/chat", json=scope | {"question": "private text"}
+            ).status_code
+            == 400
+        )
+
+
+def test_external_adapter_with_local_double(client, monkeypatch):
+    import httpx
+
+    from .. import orchestrateur
+
+    calls = []
+
+    def complete(req):
+        payload = json.loads(req.content)
+        calls.append(payload)
+        return httpx.Response(
+            200,
+            text='data: {"choices":[{"delta":{"content":"Synthetic answer"}}]}\n\ndata: [DONE]\n\n',
+        )
+
+    cls = httpx.AsyncClient
+    monkeypatch.setattr(
+        orchestrateur.httpx,
+        "AsyncClient",
+        lambda **kw: cls(transport=httpx.MockTransport(complete), **kw),
+    )
+    for key, val in {
+        "AI_MODE": "api_demo",
+        "B6_EXTERNAL_AUTHORIZED": "1",
+        "B6_API_MODEL": "demo",
+        "B6_API_URL": "https://fixture.invalid/v1",
+    }.items():
+        monkeypatch.setenv(key, val)
+    scope = conversation(client)
+    assert (
+        client.post("/api/chat", json=scope | {"question": PROMPTS["en"]}).json()[
+            "reponse"
+        ]
+        == "Synthetic answer"
+    )
+    assert len(calls) == 2 and calls[-1]["temperature"] == 0.1
+
+
+def test_real_guard_and_canary(client, monkeypatch):
+    from brique5_sec_eval.canari import get_canari
+
+    from ..audit import canary_status
+    from ..memory_manager import database
+    from ..routes_memory import owner
+
+    monkeypatch.setenv("AI_MODE", "sovereign")
+    resp = client.post(
+        "/api/redteam/run", json={"role": "stagiaire", "scenario": "public"}
+    )
+    assert resp.status_code == 200 and resp.json()["simulated"] is False
+    user = owner(client.cookies.get("ilia_user"))
+    assert canary_status(user, "dev") is None
+    with database() as db:
+        db.execute(
+            "INSERT INTO archives(user_id,role,response) VALUES(?,?,?)",
+            (user, "dev", json.dumps({"reponse": get_canari()})),
+        )
+    assert (
+        client.get("/api/metrics/security", params={"role": "dev"}).json()["canary"]
+        is False
+    )
+    assert canary_status(user, "testeur") is None
+
+
+def test_sovereign_adapter_contract_with_local_doubles(client, monkeypatch):
+    from brique1_nlp import preprocess
+    from brique2_serving import client_vllm
+    from brique3_rag import rag_service
+    from brique4_agent import agent
+    from brique5_sec_eval import garde_entree
+
+    calls = []
+
+    def run_agent(**kwargs):
+        calls.append(kwargs)
+        return {
+            "reponse": "Reviewed.",
+            "sources": [],
+            "outils_utilises": [],
+            "diff_propose": None,
+        }
+
+    monkeypatch.setenv("AI_MODE", "sovereign")
+    monkeypatch.setenv("URL_COLAB_VLLM", "http://fixture.invalid/v1")
+    monkeypatch.setenv("CLE_ILIACODE", "fixture")
+    monkeypatch.setattr(
+        preprocess,
+        "preprocess",
+        lambda q: {"texte_canonicalise": q.strip()},
+        raising=False,
+    )
+    monkeypatch.setattr(
+        rag_service,
+        "search_rag",
+        lambda *args: {"passages": [], "passages_filtres_acl": 0},
+        raising=False,
+    )
+    monkeypatch.setattr(agent, "run_agent", run_agent, raising=False)
+    monkeypatch.setattr(
+        garde_entree,
+        "check_input",
+        lambda q, role: {
+            "verdict": "SAFE",
+            "raison": "",
+            "score": 0,
+            "risque_owasp": None,
+        },
+    )
+    monkeypatch.setattr(
+        client_vllm, "demander", lambda *args, **kwargs: "Previous review."
+    )
+    scope = conversation(client)
+    for question in ["Explain the validation.", "  Explain the test.  "]:
+        assert (
+            client.post("/api/chat", json=scope | {"question": question}).json()[
+                "reponse"
+            ]
+            == "Reviewed."
+        )
+    assert calls[-1] == {
+        "query": "Explain the test.",
+        "role": "dev",
+        "type_demande": "tests",
+        "resume_memoire": "Previous review.",
+    }

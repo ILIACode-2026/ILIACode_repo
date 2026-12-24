@@ -1,2 +1,30 @@
-# A implementer (Etudiants 6.1 & 6.2)
-# Gestion des 4 roles : dev, testeur, stagiaire, admin
+import json
+from pathlib import PurePosixPath
+
+from fastapi import HTTPException
+
+from .config import ROOT, unavailable
+
+
+def validate(path):
+    if (
+        not path
+        or PurePosixPath(path).is_absolute()
+        or any(x in {".", "..", ""} for x in path.split("/"))
+        or "\\" in path
+        or "\x00" in path
+    ):
+        raise HTTPException(400, "Invalid repository path")
+
+
+def allowed(path, role, sovereign=False):
+    validate(path)
+    if sovereign:
+        policy = json.loads((ROOT / "brique3_rag/acl_policy.json").read_text())
+        prefixes = policy.get(role)
+        if not isinstance(prefixes, list) or not all(
+            isinstance(x, str) for x in prefixes
+        ):
+            raise unavailable("B3 repository ACL")
+        return any(path.startswith(p.rstrip("/") + "/") for p in prefixes)
+    return not path.startswith("deploiement/") or role == "admin"

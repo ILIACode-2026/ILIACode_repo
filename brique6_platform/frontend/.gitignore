@@ -8,3 +8,6 @@ dist/
 .next/
 next-env.d.ts
 *.tsbuildinfo
+public/monaco/
+test-results/
+playwright-report/
