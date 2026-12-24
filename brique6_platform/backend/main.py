@@ -52,7 +52,7 @@ def health():
 
 def interface(path, name):
     try:
-        definitions = ast.parse((ROOT / path).read_text()).body
+        definitions = ast.parse((ROOT / path).read_text(encoding="utf-8")).body
         return (
             "Interface present"
             if any(
