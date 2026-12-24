@@ -1,34 +1,16 @@
-﻿# Aero – Brique 6
+# ILIACode frontend
 
-Prototype Next.js et TypeScript avec Tailwind CSS, Lucide React et Framer Motion.
-Les images et la police Inter sont locales. Le projet a été testé avec Node.js 24.
+The Next.js App Router serves a TypeScript workspace with a local Inter font, Tailwind CSS and Lucide icons. All browser requests go through the same-origin API proxy.
 
-Depuis la racine du dépôt, lancez le serveur de développement.
+| File | Responsibility |
+| --- | --- |
+| `src/app/page.tsx`, `layout.tsx`, `globals.css` | Workspace entry, metadata, global styles and responsive layout |
+| `src/components/AppShell.tsx` | Role selector, navigation, conversations and memory controls |
+| `src/components/ChatWorkspace.tsx` | Streaming chat, Markdown, code highlighting, citations and cancellation |
+| `src/components/Repository.tsx` | Explorer, tabs, Monaco editor and diff, confirmations and pytest output |
+| `src/components/Observatory.tsx` | Recharts dashboard, security scenarios, B5 reports and audit records |
+| `src/api.ts` | Typed API operations, HTTP errors and incremental SSE parsing |
+| `scripts/monaco.mjs` | Copies the installed editor assets into the local static directory before dev and build |
+| `tests/workspace.spec.ts` | Playwright journeys against the local frontend and API |
 
-```sh
-cd brique6_platform/frontend
-npm ci
-npm run dev
-```
-
-Ouvrez http://localhost:3000. Les scripts appellent Node directement pour prendre
-en charge les chemins Windows contenant une esperluette.
-
-## Données de démonstration
-
-Les exemples de conversation et les collections sont dans `src/data.ts`.
-Le bouton + ouvre une conversation vide et le sourire rétablit la démo.
-Utilisez les flèches du clavier ou cliquez sur les photos pour parcourir le carrousel.
-
-Le sélecteur de modèle et les réactions sont locaux. Les messages saisis restent
-dans la conversation active et disparaissent au changement de conversation ou
-au rechargement. Pour les pièces jointes, seul le nom du fichier est affiché.
-Aucune donnée n’est envoyée à un serveur et aucune réponse IA n’est générée.
-
-## Vérification
-
-- `npm run typecheck` vérifie les types.
-- `npm run build` produit la version optimisée.
-- `npm start` sert cette version sur le port 3000.
-
-Les fonctionnalités à intégrer sont décrites dans [le cahier des charges](./A_LIRE_FRONTEND.txt).
+See the [B6 platform guide](../README.md) for setup, configuration, contracts and verification.

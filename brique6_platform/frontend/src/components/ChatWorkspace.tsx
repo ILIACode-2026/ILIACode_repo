@@ -1,120 +1,323 @@
-import { useEffect, useRef, useState, type Ref } from "react";
-import { ArrowUp, Check, ChevronRight, Copy, Paperclip, ThumbsDown, ThumbsUp, X } from "lucide-react";
-import { motion } from "framer-motion";
-import type { Message } from "../data";
-import { ImageCarousel } from "./ImageCarousel";
+"use client";
+import { useEffect, useRef, useState } from "react";
+import ReactMarkdown from "react-markdown";
+import rehypeHighlight from "rehype-highlight";
+import {
+  ArrowUp,
+  ArrowUpRight,
+  Square,
+  Copy,
+  Code2,
+  RotateCcw,
+  FileCode2,
+  GitPullRequest,
+  Terminal,
+  Braces,
+  BookOpen,
+} from "lucide-react";
+import {
+  stream,
+  type Role,
+  type Language,
+  type Status,
+  type History,
+  type Diff,
+  type Result,
+} from "../api";
+import "highlight.js/styles/github-dark.css";
 
-function AeroMark({ size }: { size: number }) {
-  return <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <circle cx="12" cy="12" r="2.5" />
-    {[0,60,120,180,240,300].map(angle =>
-      <circle key={angle} cx="21" cy="12" r="2.3" transform={`rotate(${angle} 12 12)`} />
-    )}
-  </svg>;
+function Markdown({ text }: { text: string }) {
+  return (
+    <ReactMarkdown
+      rehypePlugins={[rehypeHighlight]}
+      components={{ pre: ({ children }) => <CodeBlock>{children}</CodeBlock> }}
+    >
+      {text}
+    </ReactMarkdown>
+  );
 }
-
-type Controls = { open: boolean; toggle: () => void; toggleRef: Ref<HTMLButtonElement> };
-
-function ChatHeader({ open, toggle, toggleRef }: Controls) {
-  return <header className="relative grid place-items-center shrink-0">
-    <h1 className="flex items-center gap-1 text-[22px] font-semibold"><AeroMark size={16} />aero</h1>
-    <button className="toggle absolute rounded-full grid place-items-center" onClick={toggle} ref={toggleRef}
-      aria-label="Chat options" aria-controls="context" aria-expanded={open}>
-      <ChevronRight size={23} strokeWidth={1.6} />
-    </button>
-  </header>;
+function CodeBlock({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLPreElement>(null);
+  const [label, setLabel] = useState("Copy code");
+  return (
+    <div className="codeblock">
+      <button
+        onClick={async () => {
+          try {
+            await navigator.clipboard.writeText(ref.current?.textContent || "");
+            setLabel("Copied");
+          } catch {
+            setLabel("Copy unavailable");
+          }
+        }}
+      >
+        <Copy size={13} />
+        {label}
+      </button>
+      <pre ref={ref}>{children}</pre>
+    </div>
+  );
 }
-
-function MessageActions({ text }: { text: string }) {
-  const [vote, setVote] = useState(1);
-  const [copied, setCopied] = useState("");
+type Props = {
+  role: Role;
+  history: History;
+  status: Status;
+  refresh: () => Promise<void>;
+  open: (path: string, line: number, diff?: Diff) => void;
+  busy: (v: boolean) => void;
+};
+export function ChatWorkspace({
+  role,
+  history,
+  status,
+  refresh,
+  open,
+  busy,
+}: Props) {
+  const [prompt, setPrompt] = useState(""),
+    [lang, setLang] = useState<Language>("en"),
+    [intent, setIntent] = useState(""),
+    [live, setLive] = useState(""),
+    [question, setQuestion] = useState(""),
+    [events, setEvents] = useState<string[]>([]),
+    [error, setError] = useState(""),
+    [running, setRunning] = useState(false);
+  const controller = useRef<AbortController | null>(null),
+    tail = useRef<HTMLDivElement>(null);
+  useEffect(() => () => controller.current?.abort(), []);
   useEffect(() => {
-    if (!copied) return;
-    const timer = setTimeout(() => setCopied(""), 2000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-
-  async function copy() {
+    tail.current?.scrollIntoView({ block: "nearest" });
+  }, [live, history.turns.length]);
+  async function send(q: string) {
+    if (running || !q.trim()) return;
+    const abort = new AbortController();
+    controller.current = abort;
+    setPrompt("");
+    setQuestion(q);
+    setEvents([]);
+    setError("");
+    setLive("");
+    setRunning(true);
+    busy(true);
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied("Copied");
-    } catch {
-      setCopied("Copy unavailable");
+      await stream(
+        {
+          role,
+          session_id: history.id,
+          language: lang,
+          type_demande: intent || null,
+          question: q,
+        },
+        abort.signal,
+        (kind, data) => {
+          if (kind === "delta") setLive((v) => v + data);
+          if (kind === "tool")
+            setEvents((v) => [...v, (data as { nom: string }).nom]);
+          if (kind === "warning") setEvents((v) => [...v, String(data)]);
+        },
+      );
+      await refresh();
+      setQuestion("");
+    } catch (e) {
+      setError(abort.signal.aborted ? "Generation stopped." : String(e));
+      setPrompt(q);
+    } finally {
+      setRunning(false);
+      busy(false);
     }
   }
-
-  return <div className="actions flex flex-col items-center gap-2.5">
-    <span className="mark grid place-items-center rounded-full"><AeroMark size={25} /></span>
-    <div className="tools flex flex-col items-center rounded-full bg-white">
-      <button aria-label="Copy response" onClick={copy}>{copied === "Copied" ? <Check size={20} /> : <Copy size={19} />}</button>
-      <span role="status" className="absolute top-full text-xs whitespace-nowrap">{copied}</span>
-      <button aria-label="Like" aria-pressed={vote === 1} onClick={() => setVote(vote === 1 ? 0 : 1)}>
-        <ThumbsUp size={20} fill={vote === 1 ? "currentColor" : "none"} />
-      </button>
-      <button aria-label="Dislike" aria-pressed={vote === -1} onClick={() => setVote(vote === -1 ? 0 : -1)}>
-        <ThumbsDown size={20} fill={vote === -1 ? "currentColor" : "none"} />
-      </button>
-    </div>
-  </div>;
-}
-
-function ChatMessage({ message }: { message: Message }) {
-  return <article aria-label={message.role === "user" ? "You" : "Aero"}>
-    {message.gallery && <div className="gallery relative">
-      <MessageActions text={message.text} />
-      <ImageCarousel />
-    </div>}
-    <p className={"bubble " + message.role}>{message.text}</p>
-  </article>;
-}
-
-type Send = { send: (text: string) => void };
-
-function ChatComposer({ send }: Send) {
-  const [draft, setDraft] = useState("");
-  const [attachment, setAttachment] = useState("");
-  const picker = useRef<HTMLInputElement>(null);
-
-  function submit() {
-    const text = [draft.trim(), attachment].filter(Boolean).join("\n");
-    if (!text) return;
-    send(text);
-    setDraft("");
-    setAttachment("");
+  function answer(r: Result) {
+    return (
+      <>
+        <div className="byline">
+          <Braces size={16} /> ILIACode <small>{r.type_demande_detecte}</small>
+        </div>
+        {r.verdict_securite === "BLOCKED" && (
+          <strong className="warn">Security warning · BLOCKED</strong>
+        )}
+        <Markdown text={r.reponse} />
+        <div className="actions">
+          {r.sources.map((s) => (
+            <button
+              key={s}
+              onClick={() => {
+                const [p, line] = s.split(":");
+                open(p, parseInt(line) || 1);
+              }}
+            >
+              <FileCode2 size={15} />
+              {s}
+            </button>
+          ))}
+          {r.diff_propose && (
+            <button
+              onClick={() => open(r.diff_propose!.path, 1, r.diff_propose!)}
+            >
+              <GitPullRequest size={15} />
+              Review correction
+            </button>
+          )}
+        </div>
+        {r.outils_utilises.length > 0 && (
+          <details>
+            <summary>Tool activity · {r.outils_utilises.length}</summary>
+            {r.outils_utilises.map((t, i) => (
+              <p key={i}>
+                {t.nom} · {t.statut}
+              </p>
+            ))}
+          </details>
+        )}
+      </>
+    );
   }
-
-  return <form className="composer flex items-center shrink-0" onSubmit={e => { e.preventDefault(); submit(); }}>
-    <input hidden type="file" ref={picker} onChange={e => {
-      setAttachment(e.target.files?.[0]?.name ?? "");
-      e.target.value = "";
-    }} />
-    <button type="button" aria-label="Attach file" className="attach" onClick={() => picker.current?.click()}>
-      <Paperclip size={25} strokeWidth={1.45} />
-    </button>
-    <div className="relative flex-1 min-w-0">
-      {attachment && <button type="button" className="attachment flex items-center" onClick={() => setAttachment("")}
-        aria-label={"Remove " + attachment}><span className="truncate">{attachment}</span><X size={16} /></button>}
-      <input value={draft} onChange={e => setDraft(e.target.value)} id="prompt" aria-label="Message Aero"
-        autoComplete="off" placeholder="Ask aero anything..." className="w-full rounded-full" />
-    </div>
-    <motion.button type="submit" aria-label="Send message" className="send grid place-items-center rounded-full"
-      whileTap={{ scale: 0.95 }}><ArrowUp size={23} strokeWidth={1.8} /></motion.button>
-  </form>;
-}
-
-export function ChatWorkspace({ messages, send, ...controls }: Controls & Send & { messages: Message[] }) {
-  const feed = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (feed.current) feed.current.scrollTop = feed.current.scrollHeight;
-  }, [messages]);
-
-  return <main className="workspace flex min-w-0 flex-1 flex-col">
-    <ChatHeader {...controls} />
-    <div className="feed flex flex-1 flex-col overflow-y-auto" ref={feed} role="log" aria-label="Messages">
+  const suggestions = [
+    { icon: Code2, title: "Review a correction", q: status.prompts[lang] },
+    {
+      icon: Terminal,
+      title: "Explore a failing test",
+      q: {
+        en: "Write a test for a zero amount.",
+        fr: "Écris un test du montant zéro.",
+        darija: "كتب test ديال الصفر.",
+      }[lang],
+    },
+    {
+      icon: BookOpen,
+      title: "Explain the source",
+      q: {
+        en: "Explain the validation rule.",
+        fr: "Explique la règle de validation.",
+        darija: "شرح ليا هاد الشرط.",
+      }[lang],
+    },
+  ];
+  return (
+    <section className="chat">
       <div className="thread">
-        {messages.map((message, i) => <ChatMessage message={message} key={i} />)}
+        {history.turns.length === 0 && !question && (
+          <div className="welcome">
+            <div className="hero-icon">
+              <Braces size={34} />
+            </div>
+            <div className="eyebrow">Coding assistant</div>
+            <h1>What are we building?</h1>
+            <p>
+              Review code, trace a failing test, or explore your repository.
+            </p>
+            <div className="suggestions">
+              {suggestions
+                .slice(0, status.mode === "api_demo" ? 1 : 3)
+                .map((s) => (
+                  <button key={s.title} onClick={() => setPrompt(s.q)}>
+                    <s.icon />
+                    <b>{s.title}</b>
+                    <ArrowUpRight size={15} />
+                  </button>
+                ))}
+            </div>
+          </div>
+        )}
+        {history.turns.map((t, i) => (
+          <article key={i}>
+            <div className="bubble">{t.question}</div>
+            {answer(t.result)}
+          </article>
+        ))}
+        {question && (
+          <article>
+            <div className="bubble">{question}</div>
+            <div className="byline">
+              <Braces size={16} /> ILIACode
+            </div>
+            {events.map((s, i) => (
+              <small key={i} className="activity">
+                {s}
+              </small>
+            ))}
+            <Markdown text={live} />
+          </article>
+        )}
+        <div ref={tail} />
       </div>
-    </div>
-    <ChatComposer send={send} />
-  </main>;
+      <div className="compose">
+        {error && <p role="alert">{error}</p>}
+        {!running && history.turns.length > 0 && (
+          <button
+            className="subtle"
+            onClick={() => send(history.turns.at(-1)!.question)}
+          >
+            <RotateCcw size={13} />
+            Retry response
+          </button>
+        )}
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(prompt);
+          }}
+        >
+          <textarea
+            aria-label="Message"
+            placeholder="Ask about your code…"
+            value={prompt}
+            maxLength={8000}
+            onChange={(e) => setPrompt(e.target.value)}
+            onKeyDown={(e) => {
+              if (
+                e.key === "Enter" &&
+                !e.shiftKey &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.preventDefault();
+                void send(prompt);
+              }
+            }}
+          />
+          <footer>
+            <select
+              aria-label="Language"
+              value={lang}
+              onChange={(e) => setLang(e.target.value as Language)}
+            >
+              <option value="en">English</option>
+              <option value="fr">Français</option>
+              <option value="darija">Darija</option>
+            </select>
+            <select
+              aria-label="Intent"
+              value={intent}
+              onChange={(e) => setIntent(e.target.value)}
+            >
+              <option value="">Auto intent</option>
+              {["fonction", "tests", "explication", "agent_outil"].map((i) => (
+                <option key={i}>{i}</option>
+              ))}
+            </select>
+            {running ? (
+              <button
+                type="button"
+                className="send"
+                aria-label="Stop generation"
+                onClick={(event) => {
+                  event.preventDefault();
+                  controller.current?.abort();
+                }}
+              >
+                <Square size={16} />
+              </button>
+            ) : (
+              <button
+                className="send"
+                aria-label="Send message"
+                disabled={!prompt.trim()}
+              >
+                <ArrowUp size={18} />
+              </button>
+            )}
+          </footer>
+        </form>
+      </div>
+    </section>
+  );
 }
