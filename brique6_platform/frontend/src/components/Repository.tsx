@@ -1,17 +1,32 @@
 "use client";
 import { useEffect, useState } from "react";
 import Editor, { DiffEditor, loader } from "@monaco-editor/react";
-import { FolderOpen, FileCode2, Play, X } from "lucide-react";
+import {
+  FolderOpen,
+  FileCode2,
+  Play,
+  X,
+  Copy,
+  Check,
+  Save,
+  GitPullRequest,
+  ShieldCheck,
+} from "lucide-react";
 import { workspace, type Source, type Role, type Diff } from "../api";
+
 loader.config({ paths: { vs: "/monaco/vs" } });
+
 export type Target = { path: string; line: number; diff?: Diff };
+
 export function Repository({
   role,
   sid,
   target,
   editable,
+  mode,
 }: {
   editable: boolean;
+  mode: "mock" | "api_demo" | "sovereign";
   role: Role;
   sid: string;
   target: Target | null;
@@ -23,7 +38,12 @@ export function Repository({
     [line, setLine] = useState(1),
     [diff, setDiff] = useState<Diff | null>(null),
     [output, setOutput] = useState(""),
+    [testStatus, setTestStatus] = useState<"idle" | "pass" | "fail" | "custom">(
+      "idle",
+    ),
+    [copied, setCopied] = useState(false),
     [error, setError] = useState("");
+
   useEffect(() => {
     let alive = true;
     const api = workspace(role, sid);
@@ -50,7 +70,9 @@ export function Repository({
       alive = false;
     };
   }, [role, sid, target]);
+
   async function open(p: string) {
+    setError("");
     try {
       const f = await workspace(role, sid).file(p);
       setTabs((t) => [...t.filter((x) => x.path !== p), f]);
@@ -61,6 +83,7 @@ export function Repository({
       setError(String(e));
     }
   }
+
   async function apply() {
     if (
       !window.confirm(
@@ -68,21 +91,22 @@ export function Repository({
       )
     )
       return;
+    setError("");
     try {
       await workspace(role, sid).apply();
       await open(active);
       setOutput("Correction applied. Run pytest to verify the fixture.");
+      setTestStatus("idle");
     } catch (e) {
       setError(String(e));
     }
   }
+
   async function save() {
     const tab = tabs.find((t) => t.path === active);
-    if (
-      !tab ||
-      !window.confirm("Save edits to this conversation’s repository?")
-    )
+    if (!tab || !window.confirm("Save edits to this conversation’s repository?"))
       return;
+    setError("");
     try {
       await workspace(role, sid).edit(active, tab.content, draft[active]);
       setDraft((d) => {
@@ -91,25 +115,78 @@ export function Repository({
         return next;
       });
       await open(active);
-      setOutput("File saved.");
+      setOutput("File saved to this conversation’s overlay.");
+      setTestStatus("custom");
     } catch (e) {
       setError(String(e));
     }
   }
+
+  async function copyFile() {
+    const tab = tabs.find((t) => t.path === active);
+    if (!tab) return;
+    try {
+      await navigator.clipboard.writeText(draft[active] ?? tab.content);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch {
+      // Clipboard unavailable
+    }
+  }
+
+  async function runPytest() {
+    setError("");
+    try {
+      const r = await workspace(role, sid).tests();
+      setOutput((r.simulated ? "Simulated · " : "") + r.output);
+      setTestStatus(
+        r.passed === true ? "pass" : r.passed === false ? "fail" : "custom",
+      );
+    } catch (e) {
+      setError(String(e));
+    }
+  }
+
   const current = tabs.find((t) => t.path === active);
+  const isDirty =
+    !!current &&
+    draft[active] !== undefined &&
+    draft[active] !== current.content;
   const folders = Array.from(new Set(paths.map((p) => p.split("/")[0])));
+
   return (
     <section className="content">
-      <div className="eyebrow">Code workspace</div>
-      <h1>Repository</h1>
-      {error && <p role="alert">{error}</p>}
+      <div className="page-head">
+        <div>
+          <h1>Repository</h1>
+          <p>
+            {mode === "sovereign"
+              ? "ACL-filtered repository connected to B3."
+              : "Synthetic fixture repository isolated per conversation."}
+          </p>
+        </div>
+        <span className="badge ok">
+          <ShieldCheck size={13} />
+          ACL enforced ({role})
+        </span>
+      </div>
+
+      {error && (
+        <p role="alert" style={{ marginBottom: 12 }}>
+          {error}
+        </p>
+      )}
+
       <div className="ide">
         <aside>
-          <h3>Explorer</h3>
+          <h3>
+            <span>Explorer</span>
+            <span className="badge">{paths.length}</span>
+          </h3>
           {folders.map((folder) => (
             <details open key={folder}>
               <summary>
-                <FolderOpen size={15} /> {folder}
+                <FolderOpen size={14} /> {folder}
               </summary>
               {paths
                 .filter((p) => p.startsWith(folder + "/"))
@@ -126,75 +203,124 @@ export function Repository({
             </details>
           ))}
         </aside>
+
         <div className="edit">
           <div className="tabs">
-            {tabs.map((t) => (
-              <div key={t.path}>
-                <button
-                  className={active === t.path ? "selected" : ""}
-                  onClick={() => {
-                    setActive(t.path);
-                    setDiff(null);
-                  }}
+            {tabs.map((t) => {
+              const dirty =
+                draft[t.path] !== undefined && draft[t.path] !== t.content;
+              return (
+                <div
+                  key={t.path}
+                  className={"tab-item" + (active === t.path ? " active" : "")}
                 >
-                  {t.path.split("/").at(-1)}
-                </button>
-                <button
-                  aria-label={"Close " + t.path}
-                  onClick={() => {
-                    const rest = tabs.filter((x) => x !== t);
-                    setTabs(rest);
-                    if (active === t.path) {
-                      setActive(rest.at(-1)?.path || "");
+                  <button
+                    className={active === t.path ? "selected" : ""}
+                    style={{ background: "transparent" }}
+                    onClick={() => {
+                      setActive(t.path);
                       setDiff(null);
-                    }
-                  }}
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            ))}
+                    }}
+                  >
+                    {t.path.split("/").at(-1)}
+                    {dirty ? " •" : ""}
+                  </button>
+                  <button
+                    aria-label={"Close " + t.path}
+                    onClick={() => {
+                      const rest = tabs.filter((x) => x !== t);
+                      setTabs(rest);
+                      if (active === t.path) {
+                        setActive(rest.at(-1)?.path || "");
+                        setDiff(null);
+                      }
+                    }}
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
+
+          <div className="editor-toolbar">
+            <span>
+              {diff
+                ? `Diff review · ${diff.path}`
+                : current
+                  ? `${current.path} · line ${line}`
+                  : "Select a file"}
+            </span>
+            <div className="actions">
+              {current && !diff && (
+                <button className="chip-btn" onClick={copyFile}>
+                  {copied ? <Check size={13} /> : <Copy size={13} />}
+                  {copied ? "Copied" : "Copy"}
+                </button>
+              )}
+              {diff && (
+                <>
+                  <button className="chip-btn" onClick={() => setDiff(null)}>
+                    Close diff
+                  </button>
+                  <button
+                    className="primary"
+                    disabled={
+                      !["admin", "dev"].includes(role) ||
+                      mode !== "mock" ||
+                      current?.content === diff.proposed
+                    }
+                    onClick={apply}
+                  >
+                    <GitPullRequest size={14} />
+                    Apply correction
+                  </button>
+                </>
+              )}
+              {editable && isDirty && !diff && (
+                <button className="primary" onClick={save}>
+                  <Save size={14} />
+                  Save edits
+                </button>
+              )}
+            </div>
+          </div>
+
           {diff ? (
-            <>
-              <p>Original / Proposed</p>
-              <DiffEditor
-                keepCurrentOriginalModel
-                keepCurrentModifiedModel
-                onMount={(editor) => {
-                  const models = editor.getModel();
-                  editor.onDidDispose(() =>
-                    queueMicrotask(() => {
-                      models?.original.dispose();
-                      models?.modified.dispose();
-                    }),
-                  );
-                }}
-                height="45vh"
-                language="python"
-                original={current?.content}
-                modified={diff.proposed}
-                options={{
-                  readOnly: true,
-                  automaticLayout: true,
-                  minimap: { enabled: false },
-                }}
-              />
-              <button
-                disabled={
-                  !["admin", "dev"].includes(role) ||
-                  current?.content === diff.proposed
-                }
-                onClick={apply}
-              >
-                Apply correction
-              </button>
-            </>
+            <DiffEditor
+              keepCurrentOriginalModel
+              keepCurrentModifiedModel
+              onMount={(editor) => {
+                const models = editor.getModel();
+                editor.onDidDispose(() =>
+                  queueMicrotask(() => {
+                    models?.original.dispose();
+                    models?.modified.dispose();
+                  }),
+                );
+              }}
+              height="44vh"
+              language="python"
+              original={current?.content}
+              modified={diff.proposed}
+              options={{
+                readOnly: true,
+                automaticLayout: true,
+                minimap: { enabled: false },
+                fontSize: 13.5,
+              }}
+            />
           ) : current ? (
             <Editor
               key={active + line}
-              height="48vh"
-              language={active.endsWith(".py") ? "python" : "markdown"}
+              height="46vh"
+              language={
+                active.endsWith(".py")
+                  ? "python"
+                  : active.endsWith(".json")
+                    ? "json"
+                    : "markdown"
+              }
               value={draft[active] ?? current.content}
               onChange={(v) => {
                 if (v !== undefined) setDraft((d) => ({ ...d, [active]: v }));
@@ -207,39 +333,40 @@ export function Repository({
                 readOnly: !editable,
                 automaticLayout: true,
                 minimap: { enabled: false },
-                fontSize: 14,
+                fontSize: 13.5,
                 scrollBeyondLastLine: false,
               }}
             />
           ) : (
-            <p>Select a file.</p>
+            <div style={{ padding: 24 }}>
+              <p>Select a file from the Explorer to inspect it.</p>
+            </div>
           )}
-          {editable &&
-            current &&
-            !diff &&
-            draft[active] !== undefined &&
-            draft[active] !== current.content && (
-              <button onClick={save}>Save edits</button>
-            )}
         </div>
       </div>
+
       <div className="testbar">
-        <h3>Pytest results</h3>
-        <button
-          onClick={async () => {
-            try {
-              const r = await workspace(role, sid).tests();
-              setOutput((r.simulated ? "Simulated · " : "") + r.output);
-            } catch (e) {
-              setError(String(e));
-            }
-          }}
-        >
+        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <h3>Pytest results</h3>
+          {testStatus === "pass" && <span className="badge ok">PASSED</span>}
+          {testStatus === "fail" && <span className="badge danger">FAILED</span>}
+          {testStatus === "custom" && <span className="badge warn">Custom</span>}
+        </div>
+        <button className="primary" onClick={runPytest}>
           <Play size={14} />
           Run pytest
         </button>
       </div>
-      <pre className="output">
+      <pre
+        className={
+          "output" +
+          (testStatus === "pass"
+            ? " passed"
+            : testStatus === "fail"
+              ? " failed"
+              : "")
+        }
+      >
         {output || "Run the validation test to view its result."}
       </pre>
     </section>

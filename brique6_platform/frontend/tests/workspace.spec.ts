@@ -110,3 +110,35 @@ test("stop a generation and resume on a phone-sized workspace", async ({
   await page.getByRole("button", { name: "Repository", exact: true }).click();
   await expect(page.locator(".monaco-editor").first()).toBeVisible();
 });
+
+test("settings connectivity check, saved conversations, and sidebar collapse", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/");
+  await page.getByRole("button", { name: "Review a correction" }).click();
+  await page.getByRole("button", { name: "Send message" }).click();
+  await expect(
+    page.getByRole("button", { name: "Mark response helpful" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Mark response helpful" }).click();
+  await page.getByRole("button", { name: "Save conversation" }).click();
+  await page.getByRole("tab", { name: "Saved" }).click();
+  await expect(
+    page.locator(".history-row .hist-btn").first(),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Collapse sidebar" }).click();
+  await expect(
+    page.getByRole("button", { name: "Expand sidebar" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  await expect(
+    page.getByRole("heading", { name: "Settings" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "Test provider connectivity" })
+    .click();
+  await expect(page.getByText("Connected")).toBeVisible();
+  expect(errors).toEqual([]);
+});

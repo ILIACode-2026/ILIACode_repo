@@ -1,4 +1,5 @@
 import json
+import os
 from collections import Counter
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -6,7 +7,7 @@ from pydantic import BaseModel
 
 from . import mocks
 from .audit import canary_status, log
-from .config import ROOT, Role, mode, unavailable
+from .config import ROOT, Role, api_model, api_url, mode, unavailable
 from .memory_manager import database
 from .routes_memory import owner
 
@@ -45,11 +46,32 @@ def evaluation(role: Role, user=Depends(owner)):
                 (user, role),
             )
         ]
-    demo = mode() == "mock"
+    active = mode()
+    demo = active == "mock"
     tickets = [{"id": i, "passed": i % 6 != 0} for i in range(1, 49)] if demo else []
     actual = report("eval") or {}
+    provider_label = (
+        "Local Mock Simulator"
+        if active == "mock"
+        else "DeepSeek API (temporary)"
+        if "deepseek" in api_url().lower()
+        else "External API"
+        if active == "api_demo"
+        else "Sovereign Qwen + vLLM"
+    )
+    model_name = (
+        "mock-simulator"
+        if active == "mock"
+        else (api_model() or "deepseek-flash")
+        if active == "api_demo"
+        else os.getenv("ILIACODE_SERVED_MODEL", "moteur_darija_gptq")
+    )
     return {
+        "mode": active,
+        "provider": provider_label,
+        "model": model_name,
         "simulated": demo,
+        "b5_available": bool(actual),
         "report": actual or None,
         "tickets": tickets if demo else actual.get("tickets", []),
         "pass_at_1": sum(t["passed"] for t in tickets) / 48
@@ -65,7 +87,8 @@ def evaluation(role: Role, user=Depends(owner)):
 
 @router.get("/metrics/security")
 def security(role: Role, user=Depends(owner)):
-    demo = mode() == "mock"
+    active = mode()
+    demo = active == "mock"
     with database() as db:
         counts = dict(
             db.execute(
@@ -75,14 +98,17 @@ def security(role: Role, user=Depends(owner)):
         )
     actual = report("security") or {}
     canary = actual.get("canari_ok")
-    if canary is None and mode() == "sovereign":
+    if canary is None and active == "sovereign":
         canary = canary_status(user, role)
     return {
+        "mode": active,
         "simulated": demo,
+        "b5_available": bool(actual),
         "report": actual or None,
         "canary": True if demo else canary,
         "accepted": counts.get("SAFE", 0),
         "blocked": counts.get("BLOCKED", 0),
+        "total_audit_events": sum(counts.values()),
         "scenarios": [
             {"id": i, "verdict": "SAFE" if i % 4 == 0 else "BLOCKED"}
             for i in range(1, 21)

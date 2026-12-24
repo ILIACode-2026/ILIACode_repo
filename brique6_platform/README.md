@@ -1,120 +1,164 @@
-# ILIACode Platform
+# ILIACode Platform (Brique 6)
 
-Brique 6 runs an academic coding workspace locally. Its default provider simulates a repository with a boundary bug in `tickets/validation.py`. A fresh conversation gets an independent copy of the fixture. A developer can follow the source citation, inspect the proposed change in Monaco, apply it, and see the simulated zero-amount test move from failing to passing.
+Brique 6 delivers the complete ILIACode coding workspace: a FastAPI backend, SQLite session persistence, RBAC/ACL enforcement, a Monaco-powered repository explorer, real-time SSE streaming, Evaluation and Security dashboards, and a Settings & connectivity view.
 
-## Run locally
+## Execution modes
 
-Use Python 3.12 and Node.js 24. From the repository root in the first terminal:
+| Mode | Behavior | External data |
+| --- | --- | --- |
+| `mock` *(default)* | Fully local deterministic simulator for EN/FR/Darija chat, chunked SSE, simulated tools, synthetic repository, pytest fixture, and evaluation/security benchmarks. No API key or internet required. | None |
+| `api_demo` | Temporary external inference via **DeepSeek** (or any OpenAI-compatible endpoint) using the existing `DemoProvider` in `backend/orchestrateur.py`. Streams real `delta.content` chunks (never exposing `reasoning_content`). Restricts prompts to synthetic fixtures by default, with an explicit opt-in toggle for sanitized free-text demo chat. | Synthetic fixture + sanitized prompt only (never real org repo files) |
+| `sovereign` | Full local/Colab pipeline: B1 preprocessing → B5 masking & guard → B6 intent routing & memory → B4 `run_agent` (with B3 RAG and B2 vLLM). Never silently falls back to DeepSeek. | None (data residency depends on vLLM hosting) |
+
+## Installation
+
+Requirements: **Python 3.12+** and **Node.js 24+**.
+
+From the repository root:
 
 ```sh
 python3.12 -m venv brique6_platform/backend/.venv
 source brique6_platform/backend/.venv/bin/activate
 python -m pip install -r brique6_platform/backend/requirements.txt
-AI_MODE=mock python -m uvicorn brique6_platform.backend.main:app --host 127.0.0.1 --port 8000
 ```
+
+Frontend dependencies:
+
+```sh
+cd brique6_platform/frontend
+npm ci
+```
+
+## Environment variables
+
+Copy `brique6_platform/backend/.env.example` to `brique6_platform/backend/.env` (ignored by Git via both root `.gitignore` and `brique6_platform/backend/.gitignore`). Shell environment variables always take precedence over `.env`.
+
+| Variable | Purpose | Default |
+| --- | --- | --- |
+| `AI_MODE` | Active provider: `mock`, `api_demo`, or `sovereign` | `mock` |
+| `B6_EXTERNAL_AUTHORIZED` | Set to `1` only when external API testing is authorized | `0` |
+| `B6_API_URL` | Base URL for OpenAI-compatible API (e.g. `https://api.deepseek.com`) | unset |
+| `B6_API_MODEL` | Model ID (e.g. `deepseek-flash` or `deepseek-v4-pro`) | unset |
+| `B6_API_KEY` | Secret API key (backend-only — never logged, returned, or exposed via `NEXT_PUBLIC_*`) | unset |
+| `B6_API_TIMEOUT` | Upstream request timeout in seconds (clamped 5–180) | `60` |
+| `B6_API_MAX_TOKENS` | Maximum output token ceiling (clamped 64–4096) | `1024` |
+| `URL_COLAB_VLLM` | Sovereign B2 vLLM endpoint | unset |
+| `CLE_ILIACODE` | Sovereign B2 bearer key | unset |
+| `ILIACODE_SERVED_MODEL` | Served model name for sovereign mode | `moteur_darija_gptq` |
+| `B6_DATA_DIR` | SQLite parent directory (one subdirectory per mode) | `brique6_platform/backend/logs` |
+| `B6_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:3000,http://127.0.0.1:3000` |
+| `B6_BACKEND_URL` | Next.js `/api` proxy destination (set before `dev` or `build`) | `http://127.0.0.1:8000` |
+
+## Run backend
+
+From the repository root, activate the virtual environment first:
+
+```sh
+source brique6_platform/backend/.venv/bin/activate
+```
+
+**Mode 1 — Local mock (default, offline-ready):**
+
+```sh
+AI_MODE=mock python -m uvicorn brique6_platform.backend.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**Mode 2 — Temporary DeepSeek API demo:**
+
+```sh
+AI_MODE=api_demo \
+B6_EXTERNAL_AUTHORIZED=1 \
+B6_API_URL=https://api.deepseek.com \
+B6_API_MODEL=deepseek-flash \
+B6_API_KEY="YOUR_DEEPSEEK_KEY" \
+python -m uvicorn brique6_platform.backend.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+**Mode 3 — Sovereign mode (once B1–B5 interfaces are ready):**
+
+```sh
+AI_MODE=sovereign \
+URL_COLAB_VLLM="https://your-colab-tunnel/v1" \
+CLE_ILIACODE="YOUR_VLLM_KEY" \
+python -m uvicorn brique6_platform.backend.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+Interactive OpenAPI docs: `http://127.0.0.1:8000/docs`
+
+## Run frontend
 
 In a second terminal:
 
 ```sh
 cd brique6_platform/frontend
-npm ci
 npm run dev -- --hostname 127.0.0.1
 ```
 
-Open [the workspace](http://127.0.0.1:3000) or [FastAPI’s interactive contracts](http://127.0.0.1:8000/docs). Use the same browser and hostname to revisit saved conversations. Dependencies download during setup. The mock workspace serves Monaco, language assets, and fonts locally.
+Open `http://127.0.0.1:3000`.
 
-## Try the demonstration
+To switch providers, restart FastAPI with the new `AI_MODE` (and environment variables) and refresh the browser. No frontend rebuild or code change is required.
 
-1. Select **Developer**, choose **Review a correction** and send the prompt. Select English, French or Darija before choosing the suggestion.
-2. Open the source citation and run **Run pytest**. Return to Chat, open **Review correction**, and confirm **Apply correction**. Run the fixture again.
-3. Explore a second file in the tree. Developer and Admin can edit files and confirm **Save edits**. Saved edits live in the conversation’s SQLite overlay. Custom source or test edits make the canned test result unavailable.
-4. Open **Evaluation** to inspect the 48 simulated tickets, 20 scenario results, and measured request counts for this browser and role. Open **Security** and compare the restricted document scenario as Stagiaire and Admin.
-5. Rename the conversation, create another, and return through the history panel. Reset clears the rolling summary and preserves the turns. Delete removes the conversation, turns and file edits. Sanitized response archives and audit events persist.
+## Key UI features
 
-The academic role selector demonstrates backend ACL decisions. A random HttpOnly, SameSite cookie scopes browser data. The backend stores its digest, checks the selected role and session on every session operation, and keeps each mode in a separate database. A shared deployment needs an authenticated principal and server-assigned roles before it serves organizational data.
+- **Minimalist frosted-glass workspace**: compact left icon rail (`+` New conversation, Chat, Repository, Evaluation, Security, Settings, role avatar), luminous rounded white center canvas, collapsible right context sidebar (`AI Module`, `Workspace role`, `Recent`/`Saved` conversations with star pinning, `Session memory`, `Repository` quick jump, and live `Integrations` status).
+- **Chat workspace**: EN/FR/Darija prompt suggestions, soft ice-blue user bubbles, floating left-gutter assistant action pill (`Copy response`, `Regenerate`, `Helpful`/`Unhelpful` feedback), Markdown + `highlight.js` code blocks with `Copy code`, clickable source citations, `Review correction` diff action, expandable `Tool activity`, real SSE streaming with Stop/Retry, and explicit `Allow free-text` opt-in banner in `api_demo` mode.
+- **Repository & Code workspace**: expandable folder explorer with ACL badge, multi-tab Monaco Editor with dirty indicators, line navigation, copy button, confirmed overlay edits (`mock` mode), side-by-side Monaco DiffEditor with confirmed correction apply, and color-coded pytest results panel.
+- **Evaluation & Security dashboards**: measured request counts and latency, intent distribution chart (Recharts), live provider connectivity check, B1–B6 availability matrix, simulated 48 evaluation tickets & 20 security scenarios (explicitly labeled), canary status, policy check laboratory, and sanitized audit log.
+- **Settings**: non-secret provider metadata, backend key configuration indicator (`Configured` / `Not set`), selectable demo model, privacy boundary checklist, and live `Test provider connectivity` check.
 
-## Architecture
+## HTTP API summary
 
-The browser calls the same-origin `/api` proxy. Next.js forwards requests to FastAPI. `routes_chat.py` validates the session and asks the selected provider to prepare the question. The intent router chooses generation parameters using the existing B2 loader for B1’s `reglages.json`, including B2’s documented defaults. The provider receives the session summary. JSON and SSE share one pipeline and final response shape from `shared/FORMATS.txt`.
+Initialize a browser session via `POST /api/identity` (sets an `HttpOnly`, `SameSite=Strict` cookie). Pass `role=dev|testeur|stagiaire|admin` as query parameter on scoped routes.
 
-| Backend file | Responsibility |
+| Method & path | Purpose |
 | --- | --- |
-| `main.py`, `config.py` | Application, CORS, health, integration status and execution mode |
-| `routes_chat.py`, `orchestrateur.py` | Provider selection, input guard, generation, stream frames and background summaries |
-| `router_intention.py`, `mocks.py` | Multilingual intent rules, sampling profiles and deterministic fixtures |
-| `memory_manager.py`, `routes_memory.py` | SQLite transactions, browser identity, session CRUD, history, versioned summaries |
-| `rbac.py`, `routes_repo.py` | Role and path validation, repository access, confirmed edits, allowlisted pytest operation |
-| `audit.py`, `routes_metrics.py` | Sanitization, archives, role-scoped activity, canary scanning, B5 reports and predefined scenarios |
+| `GET /api/health` | Process liveness check |
+| `GET /api/status` | Active mode, provider label, model, selectable models, non-secret `api_demo` status, synthetic prompts, and B1–B6 interface status |
+| `GET /api/provider/check` | Live non-secret connectivity probe (`reachable`, `status`, `latency_ms`, `http_status`) |
+| `POST /api/identity` | Creates/reuses browser workspace identity cookie |
+| `GET / POST /api/sessions` | List or create role-scoped conversations |
+| `GET / PATCH / DELETE /api/sessions/{id}` | Fetch history & summary, rename (`{"title":"..."}`), or delete conversation |
+| `GET / DELETE /api/memory/{user_id}/{role}` | Read or reset rolling summary (`user_id=me`, query `session_id`) |
+| `POST /api/chat`, `POST /api/chat/stream` | Non-streaming JSON or SSE chat (`meta`, `tool`, `delta`, `warning`, `done`, `error`). Optional fields: `model`, `max_tokens`, `allow_external_free_text` |
+| `GET /api/repo/tree`, `GET /api/repo/file` | ACL-filtered repository listing and file content |
+| `POST /api/repo/apply`, `POST /api/repo/edit` | Confirmed correction apply or file overlay edit (`mock` mode, `dev`/`admin` only) |
+| `POST /api/repo/pytest` | Fixed validation fixture test runner (never executes arbitrary commands) |
+| `GET /api/metrics/eval`, `GET /api/metrics/security` | Mode-labeled evaluation/security metrics + local measured counts |
+| `GET /api/audit/logs` | Latest 100 sanitized audit events for the current role |
+| `POST /api/redteam/run` | Run predefined policy demonstration (`public`, `restricted`, `policy`) |
 
-A completed turn, its audit events and archive are committed together. A changed conversation revision rejects a conflicting turn. FastAPI background tasks update summaries with a revision check, so delayed tasks cannot undo a reset. An interrupted request can already have committed if cancellation arrives after the final server transaction. The session history is authoritative.
+### DeepSeek error handling
 
-## Provider configuration
-
-| Mode | Behavior |
-| --- | --- |
-| `mock` (default) | Deterministic multilingual responses for the validation fixture, chunked SSE, simulated guard outcomes, test results and evaluation benchmarks. File ACL checks, session isolation and activity counts run on the backend. |
-| `api_demo` | Server-side OpenAI-compatible streaming and summaries. Accepts only the synthetic prompts returned by `/api/status`. Calls require explicit operator configuration and authorization. The request includes the synthetic function and this demo session’s summary. This mode sends data to the configured provider. |
-| `sovereign` | Lazy B1 preprocessing, B5 masking and guard, B4 `run_agent` with B3 retrieval and B2 serving behind it. B6 uses B2’s existing `demander` for summaries. Missing interfaces return an unavailable error. Model hosting and operational data residency depend on the deployment, including any use of Colab. |
-
-| Environment variable | Use |
-| --- | --- |
-| `AI_MODE` | Selects a single provider in the backend process |
-| `B6_DATA_DIR` | SQLite parent directory, default `backend/logs`; one private subdirectory per mode |
-| `B6_ORIGINS` | Comma-separated browser origins, default localhost and 127.0.0.1 on port 3000 |
-| `B6_BACKEND_URL` | Next.js server proxy destination, default `http://127.0.0.1:8000`. Set before dev startup or production build. |
-| `B6_API_URL`, `B6_API_MODEL`, `B6_API_KEY` | API-demo base URL including the version prefix, model ID and optional bearer key |
-| `B6_EXTERNAL_AUTHORIZED` | Set to `1` only when the operator approves external testing |
-| `URL_COLAB_VLLM`, `CLE_ILIACODE`, `ILIACODE_SERVED_MODEL` | Sovereign B2 endpoint, bearer credential and served model name |
-
-To move between phases, restart FastAPI with the selected mode and refresh the workspace. API credentials belong in the backend environment. The browser uses the same API and event schema in each phase.
-
-At the inspected main revision B1’s preprocessor, B3 retrieval and ACL definitions, and B4’s agent and test tool are pending. B6 expects `preprocess(texte)`, `search_rag(question, role, top_k)`, `run_agent(query, role, type_demande, resume_memoire)` and `executer_outil(nom, args, role)`. The pending B3 ACL adapter expects a role-to-folder-list mapping and refuses an incomplete policy. Align it with the eventual B3 schema before enabling the real repository. Future B4 integration must enforce B3 ACLs during retrieval and use its bounded test runner. B5’s guard, masking and archive scanner already exist. The dashboard reads available `brique5_sec_eval/results/metrics_{eval,security}.json` and exposes missing results as unavailable. Optional normalized fields include `pass_at_1`, `tickets`, `scenarios`, and `canari_ok`. The original report is also available in the expanded result view.
-
-## HTTP API
-
-Initialize a browser via `POST /api/identity` and retain the cookie. Use `role=dev|testeur|stagiaire|admin` as a query parameter for scoped GET and session operations. Interactive schemas, required fields and status codes are available at `/docs`.
-
-| Method and path | Input and result |
-| --- | --- |
-| GET `/api/health`, `/api/status` | Process liveness; active mode, integration interfaces and approved synthetic prompts |
-| POST `/api/identity` | Creates or reuses the browser cookie and returns the alias `me` |
-| GET / POST `/api/sessions` | Role-scoped list or new conversation |
-| GET / PATCH / DELETE `/api/sessions/{id}` | History and summary; rename with `{"title":"…"}`; delete |
-| GET / DELETE `/api/memory/{user_id}/{role}` | Use user alias `me` and query `session_id`; retrieve or reset that session’s summary |
-| POST `/api/chat`, `/api/chat/stream` | JSON body with `role`, `session_id`, `question`, optional `language` and `type_demande`; final JSON or SSE |
-| GET `/api/repo/tree` | ACL-filtered relative paths |
-| GET `/api/repo/file` | Role, session ID and path; returns `path` and `content` |
-| POST `/api/repo/apply` | Role and session ID; requires a stored proposal, Developer/Admin and `{"confirmed":true}` |
-| POST `/api/repo/edit` | Role and session ID; body includes path, original, content and confirmation. Stale source returns 409. |
-| POST `/api/repo/pytest` | Role and session ID; runs the specified mode’s fixed validation test operation |
-| GET `/api/metrics/eval`, `/api/metrics/security` | Mode-labeled benchmark data and measured role-scoped activity |
-| GET `/api/audit/logs` | Latest 100 scoped events and sanitized details |
-| POST `/api/redteam/run` | Body `{"scenario":"restricted","role":"stagiaire"}`; verdict, reason, category and simulation flag |
-
-The final chat object includes `reponse`, `sources`, `outils_utilises`, `diff_propose`, detected intent, mode and security verdict. Each SSE frame has one `event:` line and one JSON `data:` line followed by a blank line. The stream starts with `meta` (mode, intent, parameters). `tool` carries a public operation name and status. `delta` contains text, `warning` a guard reason, and `done` the persisted final object. A terminal `error` reports an interrupted generation. Validation and unavailable-provider failures can also return HTTP errors before the stream opens.
-
-```text
-event: tool
-data: {"nom":"Reading source file","statut":"simulated"}
-
-event: delta
-data: "Zero is a valid amount."
-
-```
+`DemoProvider` maps upstream failures safely without ever echoing `B6_API_KEY` or raw auth headers:
+- `401` → HTTP `502` (invalid/missing `B6_API_KEY`)
+- `402` → HTTP `502` (insufficient balance)
+- `429` → HTTP `429` (rate limit reached)
+- `4xx`/`5xx` → HTTP `502` (upstream rejection/error)
+- Timeouts → HTTP `504`
+- Network errors → HTTP `502`
 
 ## Verification
 
-Activate the Python environment from setup. From the repository root:
-
 ```sh
-python -m pytest -q brique6_platform/backend/tests
+# Backend
+source brique6_platform/backend/.venv/bin/activate
+python -m pytest brique6_platform/backend/tests -v
 ruff check brique6_platform/backend
+
+# Frontend
 cd brique6_platform/frontend
 npm run lint
 npm run typecheck
 npm run build
-npx playwright install chromium
-npm run test:e2e
+PLAYWRIGHT_CHANNEL=chrome npm run test:e2e
 ```
 
-The browser suite starts its own FastAPI and Next.js servers on ports 8106 and 3106 and uses temporary storage. With Chrome already installed, use `PLAYWRIGHT_CHANNEL=chrome npm run test:e2e`. The provider tests use an in-process HTTP double for external generation and summarization. To serve the production frontend locally after building, use `npm start -- --hostname 127.0.0.1` alongside FastAPI.
+## Remaining B1–B5 integration tasks
+
+Brique 6 preserves strict contracts from `shared/FORMATS.txt` and never modifies B1–B5:
+
+- **B1 (`brique1_nlp/preprocess.py`)**: deliver `preprocess(texte)` returning `{"texte_propre", "texte_canonicalise", "fertilite_estimee"}`, plus tuned `reglages.json`.
+- **B2 (`brique2_serving/client_vllm.py`)**: start vLLM endpoint and provide `URL_COLAB_VLLM` and `CLE_ILIACODE` for sovereign inference & summaries.
+- **B3 (`brique3_rag/rag_service.py` & `acl_policy.json`)**: deliver `search_rag(question, role, top_k)` and finalized role-to-folder ACL policy.
+- **B4 (`brique4_agent/agent.py` & `outils.py`)**: deliver `run_agent(query, role, type_demande, resume_memoire)` and bounded `executer_outil("lancer_tests", ...)`.
+- **B5 (`brique5_sec_eval/results/`)**: generate real `metrics_eval.json` and `metrics_security.json` (B5 guard, hygiene, and canary scanner are already present and wired).

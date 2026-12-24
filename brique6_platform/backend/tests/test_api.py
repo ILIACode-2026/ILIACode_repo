@@ -306,3 +306,190 @@ def test_sovereign_adapter_contract_with_local_doubles(client, monkeypatch):
         "type_demande": "tests",
         "resume_memoire": "Previous review.",
     }
+
+
+def test_deepseek_url_normalization():
+    from ..config import chat_completions_url, models_url
+
+    assert (
+        chat_completions_url("https://api.deepseek.com")
+        == "https://api.deepseek.com/chat/completions"
+    )
+    assert (
+        chat_completions_url("https://api.deepseek.com/")
+        == "https://api.deepseek.com/chat/completions"
+    )
+    assert (
+        chat_completions_url("https://api.deepseek.com/v1/")
+        == "https://api.deepseek.com/v1/chat/completions"
+    )
+    assert models_url("https://api.deepseek.com") == "https://api.deepseek.com/models"
+    assert (
+        models_url("https://api.deepseek.com/v1/")
+        == "https://api.deepseek.com/v1/models"
+    )
+
+
+def test_deepseek_ignores_reasoning_content_and_opt_in_free_text(client, monkeypatch):
+    import httpx
+
+    from .. import orchestrateur
+
+    sent_payloads = []
+    secret_key = "sk-FAKE_TEST_KEY_SHOULD_NEVER_APPEAR_12345"
+
+    def complete(req):
+        sent_payloads.append(json.loads(req.content))
+        body = (
+            'data: {"choices":[{"delta":{"reasoning_content":"private chain of thought"}}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"Public "}}]}\n\n'
+            'data: {"choices":[{"delta":{"content":"answer."}}]}\n\n'
+            "data: [DONE]\n\n"
+        )
+        return httpx.Response(200, text=body)
+
+    cls = httpx.AsyncClient
+    monkeypatch.setattr(
+        orchestrateur.httpx,
+        "AsyncClient",
+        lambda **kw: cls(transport=httpx.MockTransport(complete), **kw),
+    )
+    for key, val in {
+        "AI_MODE": "api_demo",
+        "B6_EXTERNAL_AUTHORIZED": "1",
+        "B6_API_URL": "https://api.deepseek.com",
+        "B6_API_MODEL": "deepseek-flash",
+        "B6_API_KEY": secret_key,
+    }.items():
+        monkeypatch.setenv(key, val)
+
+    scope = conversation(client)
+    # Without opt-in, non-synthetic prompt is rejected.
+    assert (
+        client.post(
+            "/api/chat",
+            json=scope | {"question": "Explain my helper function"},
+        ).status_code
+        == 400
+    )
+
+    # With explicit opt-in, secrets are sanitized before leaving backend.
+    res = client.post(
+        "/api/chat",
+        json=scope
+        | {
+            "question": 'Check this token: api_key = "superSecretValue9876543210"',
+            "allow_external_free_text": True,
+            "model": "deepseek-flash",
+            "max_tokens": 256,
+        },
+    )
+    assert res.status_code == 200
+    data = res.json()
+    assert data["reponse"] == "Public answer."
+    assert "private chain of thought" not in json.dumps(data)
+    assert "superSecretValue9876543210" not in json.dumps(sent_payloads[0])
+    assert sent_payloads[0]["max_tokens"] == 256
+    assert sent_payloads[0]["model"] == "deepseek-flash"
+
+    # Never expose API key through any status/metrics/audit endpoint.
+    for path in (
+        "/api/status",
+        "/api/metrics/eval",
+        "/api/metrics/security",
+        "/api/audit/logs",
+    ):
+        resp = client.get(path, params={"role": "dev"})
+        assert secret_key not in resp.text
+
+    status_json = client.get("/api/status").json()
+    assert status_json["api_demo"]["key_configured"] is True
+    assert status_json["provider"] == "DeepSeek API (temporary)"
+    assert "deepseek-flash" in status_json["available_models"]
+
+
+@pytest.mark.parametrize(
+    ("upstream_status", "expected_status", "expected_text"),
+    [
+        (401, 502, "401"),
+        (402, 502, "402"),
+        (429, 429, "429"),
+        (500, 502, "500"),
+    ],
+)
+def test_deepseek_error_mapping(
+    client, monkeypatch, upstream_status, expected_status, expected_text
+):
+    import httpx
+
+    from .. import orchestrateur
+
+    secret_key = "sk-NEVER_LEAK_THIS_KEY_999"
+
+    def fail(req):
+        return httpx.Response(upstream_status, text=f"echo {secret_key}")
+
+    cls = httpx.AsyncClient
+    monkeypatch.setattr(
+        orchestrateur.httpx,
+        "AsyncClient",
+        lambda **kw: cls(transport=httpx.MockTransport(fail), **kw),
+    )
+    for key, val in {
+        "AI_MODE": "api_demo",
+        "B6_EXTERNAL_AUTHORIZED": "1",
+        "B6_API_URL": "https://api.deepseek.com",
+        "B6_API_MODEL": "deepseek-flash",
+        "B6_API_KEY": secret_key,
+    }.items():
+        monkeypatch.setenv(key, val)
+
+    scope = conversation(client)
+    resp = client.post("/api/chat", json=scope | {"question": PROMPTS["en"]})
+    assert resp.status_code == expected_status
+    assert expected_text in resp.text
+    assert secret_key not in resp.text
+
+
+def test_deepseek_timeout_and_provider_check(client, monkeypatch):
+    import httpx
+
+    from .. import orchestrateur
+
+    assert client.get("/api/provider/check").json()["reachable"] is True
+
+    def timeout_transport(req):
+        raise httpx.ReadTimeout("timed out", request=req)
+
+    cls = httpx.AsyncClient
+    monkeypatch.setattr(
+        orchestrateur.httpx,
+        "AsyncClient",
+        lambda **kw: cls(transport=httpx.MockTransport(timeout_transport), **kw),
+    )
+    for key, val in {
+        "AI_MODE": "api_demo",
+        "B6_EXTERNAL_AUTHORIZED": "1",
+        "B6_API_URL": "https://api.deepseek.com",
+        "B6_API_MODEL": "deepseek-flash",
+        "B6_API_KEY": "sk-TIMEOUT_KEY",
+    }.items():
+        monkeypatch.setenv(key, val)
+
+    scope = conversation(client)
+    resp = client.post("/api/chat", json=scope | {"question": PROMPTS["en"]})
+    assert resp.status_code == 504
+    assert "timed out" in resp.text.lower()
+
+    chk = client.get("/api/provider/check").json()
+    assert chk["reachable"] is False
+    assert chk["key_configured"] is True
+    assert "sk-TIMEOUT_KEY" not in json.dumps(chk)
+
+    # Unsupported model rejected before external call.
+    bad = client.post(
+        "/api/chat",
+        json=scope | {"question": PROMPTS["en"], "model": "not-an-allowed-model"},
+    )
+    assert bad.status_code == 400
+

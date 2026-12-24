@@ -1,11 +1,41 @@
 export type Role = "dev" | "testeur" | "stagiaire" | "admin";
 export type Language = "en" | "fr" | "darija";
-export type Page = "Chat" | "Repository" | "Evaluation" | "Security";
+export type Page =
+  | "Chat"
+  | "Repository"
+  | "Evaluation"
+  | "Security"
+  | "Settings";
+
+export type ApiDemoInfo = {
+  authorized: boolean;
+  configured: boolean;
+  key_configured: boolean;
+  base_url: string | null;
+  timeout_s: number;
+  max_tokens: number;
+  free_text_opt_in: boolean;
+};
+
 export type Status = {
   mode: "mock" | "api_demo" | "sovereign";
+  provider: string;
+  model: string;
+  available_models: string[];
+  api_demo: ApiDemoInfo;
   prompts: Record<Language, string>;
   integrations: Record<string, string>;
 };
+
+export type ProviderCheck = {
+  reachable: boolean;
+  mode: string;
+  status: string;
+  key_configured: boolean;
+  latency_ms: number | null;
+  http_status: number | null;
+};
+
 export type Session = { id: string; title: string };
 export type Diff = { path: string; original: string; proposed: string };
 export type Result = {
@@ -15,11 +45,16 @@ export type Result = {
   verdict_securite: string;
   outils_utilises: { nom: string; statut: string }[];
   type_demande_detecte: string;
+  mode?: string;
 };
 export type Turn = { question: string; result: Result };
 export type History = Session & { summary: string; turns: Turn[] };
 export type Evaluation = {
+  mode?: string;
+  provider?: string;
+  model?: string;
   simulated: boolean;
+  b5_available?: boolean;
   requests: number;
   latency_ms: number | null;
   pass_at_1: number | null;
@@ -28,9 +63,12 @@ export type Evaluation = {
   report: unknown;
 };
 export type Security = {
+  mode?: string;
   simulated: boolean;
+  b5_available?: boolean;
   accepted: number;
   blocked: number;
+  total_audit_events?: number;
   canary: boolean | null;
   choices: string[];
   scenarios: { id: number; verdict: string }[];
@@ -49,15 +87,19 @@ export type Verdict = {
   simulated: boolean;
 };
 export type Source = { path: string; content: string };
+
 export const roles: Record<Role, string> = {
   dev: "Developer",
   testeur: "Testeur",
   stagiaire: "Stagiaire",
   admin: "Admin",
 };
+
 function url(path: string, params: Record<string, string> = {}) {
-  return "/api/" + path + "?" + new URLSearchParams(params);
+  const qs = new URLSearchParams(params).toString();
+  return "/api/" + path + (qs ? "?" + qs : "");
 }
+
 async function checked(response: Response) {
   if (!response.ok) {
     const error = await response.json().catch(() => null);
@@ -69,6 +111,7 @@ async function checked(response: Response) {
   }
   return response;
 }
+
 async function request<T>(
   path: string,
   params: Record<string, string> = {},
@@ -85,11 +128,13 @@ async function request<T>(
   );
   return res.json();
 }
+
 export function workspace(role: Role, sid = "") {
   const scope = { role, session_id: sid };
   return {
     identity: () => request("identity", {}, "POST"),
     status: () => request<Status>("status"),
+    checkProvider: () => request<ProviderCheck>("provider/check"),
     sessions: () => request<Session[]>("sessions", { role }),
     create: () => request<Session>("sessions", { role }, "POST"),
     history: () => request<History>("sessions/" + sid, { role }),
@@ -109,7 +154,7 @@ export function workspace(role: Role, sid = "") {
         confirmed: true,
       }),
     tests: () =>
-      request<{ passed: boolean; output: string; simulated: boolean }>(
+      request<{ passed: boolean | null; output: string; simulated: boolean }>(
         "repo/pytest",
         scope,
         "POST",
@@ -121,6 +166,7 @@ export function workspace(role: Role, sid = "") {
       request<Verdict>("redteam/run", {}, "POST", { scenario, role }),
   };
 }
+
 export async function stream(
   body: unknown,
   signal: AbortSignal,
