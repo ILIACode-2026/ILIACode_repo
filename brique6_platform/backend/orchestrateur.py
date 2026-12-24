@@ -382,4 +382,10 @@ async def update_memory(p, row, rev, q, result):
         summary = await p.summarize(row["summary"], q, result["reponse"])
         save_summary(row["id"], rev, clean(summary)[:2400])
     except Exception:
-        log(row["user_id"], row["role"], "summary_failed", {})
+        log(
+            row["user_id"],
+            row["role"],
+            "summary_failed",
+            {},
+            session_id=row["id"],
+        )

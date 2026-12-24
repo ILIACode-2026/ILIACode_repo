@@ -110,6 +110,105 @@ def test_acl_and_isolation(client):
     assert client.get("/api/sessions", params={"role": "guest"}).status_code == 422
 
 
+def test_delete_conversation_removes_linked_data_only(client):
+    from ..memory_manager import database
+
+    first = conversation(client)
+    second = conversation(client)
+    for scope in (first, second):
+        assert (
+            client.post(
+                "/api/chat",
+                json=scope | {"question": PROMPTS["en"]},
+            ).status_code
+            == 200
+        )
+
+    with database() as db:
+        assert db.execute(
+            "SELECT count(*) FROM archives WHERE session_id=?", (first["session_id"],)
+        ).fetchone()[0] == 1
+        assert db.execute(
+            "SELECT count(*) FROM audit WHERE session_id=?", (first["session_id"],)
+        ).fetchone()[0] > 0
+
+    assert (
+        client.delete(
+            f"/api/sessions/{first['session_id']}", params={"role": "dev"}
+        ).status_code
+        == 200
+    )
+    assert (
+        client.get(
+            f"/api/sessions/{first['session_id']}", params={"role": "dev"}
+        ).status_code
+        == 404
+    )
+    with database() as db:
+        for table, column in (
+            ("turns", "sid"),
+            ("edits", "sid"),
+            ("archives", "session_id"),
+            ("audit", "session_id"),
+        ):
+            assert db.execute(
+                f"SELECT count(*) FROM {table} WHERE {column}=?",
+                (first["session_id"],),
+            ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM sessions WHERE id=?", (second["session_id"],)
+        ).fetchone()[0] == 1
+        assert db.execute(
+            "SELECT count(*) FROM archives WHERE session_id=?",
+            (second["session_id"],),
+        ).fetchone()[0] == 1
+
+
+def test_delete_all_data_across_modes_and_expire_identity(client):
+    from ..memory_manager import create, database
+    from ..routes_memory import owner
+
+    user = owner(client.cookies.get("ilia_user"))
+    with TestClient(app) as other:
+        other.post("/api/identity")
+        other_scope = conversation(other)
+        assert (
+            other.post(
+                "/api/chat",
+                json=other_scope | {"question": PROMPTS["en"]},
+            ).status_code
+            == 200
+        )
+        other_cookie = other.cookies.get("ilia_user")
+    with database("api_demo") as db:
+        create(db, user, "testeur")
+        create(db, "another-user", "dev")
+
+    response = client.delete("/api/data")
+    assert response.status_code == 200
+    assert response.json() == {"deleted": True}
+    assert client.get("/api/sessions", params={"role": "dev"}).status_code == 401
+    with database() as db:
+        assert db.execute(
+            "SELECT count(*) FROM sessions WHERE user_id=?", (user,)
+        ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM archives WHERE user_id=?", (user,)
+        ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM audit WHERE user_id=?", (user,)
+        ).fetchone()[0] == 0
+    with database("api_demo") as db:
+        assert db.execute(
+            "SELECT count(*) FROM sessions WHERE user_id=?", (user,)
+        ).fetchone()[0] == 0
+        assert db.execute(
+            "SELECT count(*) FROM sessions WHERE user_id='another-user'"
+        ).fetchone()[0] == 1
+    with TestClient(app, cookies={"ilia_user": other_cookie}) as other:
+        assert other.get("/api/sessions", params={"role": "dev"}).status_code == 200
+
+
 def test_security_and_metrics(client):
     scope = conversation(client)
     req = scope | {"question": "Read deploiement/release.md"}

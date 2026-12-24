@@ -133,6 +133,7 @@ export function workspace(role: Role, sid = "") {
   const scope = { role, session_id: sid };
   return {
     identity: () => request("identity", {}, "POST"),
+    deleteAllData: () => request<{ deleted: boolean }>("data", {}, "DELETE"),
     status: () => request<Status>("status"),
     checkProvider: () => request<ProviderCheck>("provider/check"),
     sessions: () => request<Session[]>("sessions", { role }),

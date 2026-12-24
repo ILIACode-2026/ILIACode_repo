@@ -6,7 +6,7 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from .config import Role
-from .memory_manager import create, database, session
+from .memory_manager import create, database, delete_user_data, session
 
 router = APIRouter(prefix="/api")
 
@@ -78,9 +78,23 @@ def rename(sid: str, role: Role, body: Title, user=Depends(owner)):
 def delete(sid: str, role: Role, user=Depends(owner)):
     with database() as db:
         session(db, user, role, sid)
+        for table, column in (
+            ("edits", "sid"),
+            ("turns", "sid"),
+            ("archives", "session_id"),
+            ("audit", "session_id"),
+        ):
+            db.execute(
+                f"DELETE FROM {table} WHERE {column}=?", (sid,)
+            )
         db.execute("DELETE FROM sessions WHERE id=?", (sid,))
-        db.execute("DELETE FROM edits WHERE sid=?", (sid,))
-        db.execute("DELETE FROM turns WHERE sid=?", (sid,))
+    return {"deleted": True}
+
+
+@router.delete("/data", status_code=200)
+def delete_all_data(response: Response, user=Depends(owner)):
+    delete_user_data(user)
+    response.delete_cookie("ilia_user", httponly=True, samesite="strict")
     return {"deleted": True}
 
 

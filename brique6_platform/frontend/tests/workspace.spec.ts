@@ -142,3 +142,23 @@ test("settings connectivity check, saved conversations, and sidebar collapse", a
   await expect(page.getByText("Connected")).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test("delete all workspace data and clear saved conversation pins", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await page.evaluate(() =>
+    localStorage.setItem("iliacode.saved.dev", '["old-session"]'),
+  );
+  await page.getByRole("button", { name: "Settings", exact: true }).click();
+  page.once("dialog", (dialog) => dialog.accept());
+  await page
+    .getByRole("button", { name: "Delete all workspace data" })
+    .click();
+  await expect(
+    page.getByRole("heading", { name: "What are we building?" }),
+  ).toBeVisible();
+  expect(
+    await page.evaluate(() => localStorage.getItem("iliacode.saved.dev")),
+  ).toBeNull();
+});

@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   CheckCircle2,
   AlertTriangle,
+  Trash2,
 } from "lucide-react";
 import {
   workspace,
@@ -31,6 +32,7 @@ export function Settings({
 }) {
   const [probe, setProbe] = useState<ProviderCheck | null>(null);
   const [checking, setChecking] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
   async function testConnectivity() {
@@ -44,6 +46,27 @@ export function Settings({
       setError(String(e));
     } finally {
       setChecking(false);
+    }
+  }
+
+  async function deleteWorkspaceData() {
+    if (
+      !window.confirm(
+        "Delete all conversations, memory, edits, archives, audit records, and saved conversation pins for this browser? This cannot be undone.",
+      )
+    )
+      return;
+    setDeleting(true);
+    setError("");
+    try {
+      await workspace(role).deleteAllData();
+      for (const savedRole of ["dev", "testeur", "stagiaire", "admin"]) {
+        window.localStorage.removeItem("iliacode.saved." + savedRole);
+      }
+      window.location.reload();
+    } catch (e) {
+      setError(String(e));
+      setDeleting(false);
     }
   }
 
@@ -213,6 +236,24 @@ export function Settings({
           <span>Role selector scope</span>
           <span className="badge warn">Academic demo only</span>
         </div>
+      </div>
+
+      <div className="card">
+        <h2>
+          <Trash2 size={16} /> Local workspace data
+        </h2>
+        <p>
+          Permanently delete this browser&apos;s conversations, memory, edits,
+          archives, audit records, and saved conversation pins across all modes.
+        </p>
+        <button
+          className="danger-action"
+          disabled={deleting}
+          onClick={deleteWorkspaceData}
+        >
+          <Trash2 size={14} />
+          {deleting ? "Deleting workspace data…" : "Delete all workspace data"}
+        </button>
       </div>
 
       <div className="card">

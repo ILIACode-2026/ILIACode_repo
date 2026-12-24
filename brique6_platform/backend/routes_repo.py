@@ -57,7 +57,7 @@ def file(path: str, session_id: str, role: Role, user=Depends(owner)):
             if row["fixed"] and path == mocks.SOURCE
             else mocks.FILES[path]
         )
-    log(user, role, "read", {"path": path})
+    log(user, role, "read", {"path": path}, session_id=session_id)
     return {"path": path, "content": content}
 
 
@@ -85,7 +85,7 @@ def apply(body: Review, session_id: str, role: Role, user=Depends(owner)):
         if not offered:
             raise HTTPException(409, "Request a proposal first")
         db.execute("UPDATE sessions SET fixed=1 WHERE id=?", (session_id,))
-        record(db, user, role, "apply", {"path": mocks.SOURCE})
+        record(db, user, role, "apply", {"path": mocks.SOURCE}, session_id=session_id)
     return {"applied": True}
 
 
@@ -105,7 +105,7 @@ def pytest(session_id: str, role: Role, user=Depends(owner)):
             "passed": None,
             "output": "Fixture changed. No simulated result is available for custom code.",
         }
-    log(user, role, "pytest", {"path": path})
+    log(user, role, "pytest", {"path": path}, session_id=session_id)
     if mode() == "sovereign":
         try:
             from brique4_agent.outils import executer_outil
@@ -154,5 +154,5 @@ def edit_file(body: FileEdit, session_id: str, role: Role, user=Depends(owner)):
             "INSERT OR REPLACE INTO edits VALUES(?,?,?)",
             (session_id, body.path, body.content),
         )
-        record(db, user, role, "edit", {"path": body.path})
+        record(db, user, role, "edit", {"path": body.path}, session_id=session_id)
     return {"saved": True}

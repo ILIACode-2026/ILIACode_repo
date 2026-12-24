@@ -46,6 +46,7 @@ Copy `brique6_platform/backend/.env.example` to `brique6_platform/backend/.env` 
 | `CLE_ILIACODE` | Sovereign B2 bearer key | unset |
 | `ILIACODE_SERVED_MODEL` | Served model name for sovereign mode | `moteur_darija_gptq` |
 | `B6_DATA_DIR` | SQLite parent directory (one subdirectory per mode) | `brique6_platform/backend/logs` |
+| `B6_RETENTION_DAYS` | Inactivity retention period for sessions, archives, and audit records | `90` |
 | `B6_ORIGINS` | Comma-separated allowed CORS origins | `http://localhost:3000,http://127.0.0.1:3000` |
 | `B6_BACKEND_URL` | Next.js `/api` proxy destination (set before `dev` or `build`) | `http://127.0.0.1:8000` |
 
@@ -119,6 +120,7 @@ Initialize a browser session via `POST /api/identity` (sets an `HttpOnly`, `Same
 | `GET / POST /api/sessions` | List or create role-scoped conversations |
 | `GET / PATCH / DELETE /api/sessions/{id}` | Fetch history & summary, rename (`{"title":"..."}`), or delete conversation |
 | `GET / DELETE /api/memory/{user_id}/{role}` | Read or reset rolling summary (`user_id=me`, query `session_id`) |
+| `DELETE /api/data` | Delete all local data for the current browser identity across all modes and expire its identity cookie |
 | `POST /api/chat`, `POST /api/chat/stream` | Non-streaming JSON or SSE chat (`meta`, `tool`, `delta`, `warning`, `done`, `error`). Optional fields: `model`, `max_tokens`, `allow_external_free_text` |
 | `GET /api/repo/tree`, `GET /api/repo/file` | ACL-filtered repository listing and file content |
 | `POST /api/repo/apply`, `POST /api/repo/edit` | Confirmed correction apply or file overlay edit (`mock` mode, `dev`/`admin` only) |
@@ -152,6 +154,28 @@ npm run typecheck
 npm run build
 PLAYWRIGHT_CHANNEL=chrome npm run test:e2e
 ```
+
+## Local data retention and database maintenance
+
+Deleting a conversation removes its turns, editor overlays, generated-response archive entries, and audit records linked to that conversation. Older audit/archive rows created before session linking are not attributable to a conversation; they are removed by the retention cleanup or by `DELETE /api/data`.
+
+`DELETE /api/data` removes every session and associated record belonging to the current browser identity from all three mode databases (`mock`, `api_demo`, and `sovereign`), then expires the `ilia_user` cookie. The Settings page also provides a confirmation flow and clears saved-conversation pins from browser storage. This is a local workspace identity, not an authenticated user account.
+
+By default, inactive sessions and standalone archive/audit records are purged after 90 days. Set `B6_RETENTION_DAYS` to a positive integer to change the period. Cleanup runs at most once per 24 hours per mode database when it is accessed. Data is stored locally under `B6_DATA_DIR`; protect that directory and any backups as they may contain conversation content.
+
+From the repository root, create a consistent online backup of the selected `AI_MODE` database:
+
+```sh
+python -m brique6_platform.backend.database_maintenance backup --destination backups/b6-mock.sqlite3
+```
+
+To restore, stop the backend first, select the same `AI_MODE`, and restore from a validated backup:
+
+```sh
+python -m brique6_platform.backend.database_maintenance restore --source backups/b6-mock.sqlite3
+```
+
+The restore command checks SQLite integrity and atomically replaces the selected mode database. Keep backups outside the live data directory, restrict access to them, and test restore procedures before relying on backups.
 
 ## Remaining B1–B5 integration tasks
 

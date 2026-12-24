@@ -8,9 +8,9 @@ def clean(text):
     return masquer_secrets(text.replace(get_canari(), "[REDACTED]"))[0]
 
 
-def log(owner, role, event, detail):
+def log(owner, role, event, detail, session_id=None):
     with database() as db:
-        record(db, owner, role, event, detail)
+        record(db, owner, role, event, detail, session_id=session_id)
 
 
 def sanitize_fields(value):
