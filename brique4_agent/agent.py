@@ -87,8 +87,6 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
     system = construire_prompt_systeme(canari)
     historique = list(historique or [])
     passages = list(passages or [])
-    # Historique local à cette demande, jamais partagé entre utilisateurs.
-    appels_vus = {}
     observations = []
     outils_utilises = []
     sources = []
@@ -144,20 +142,7 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
         # une observation que le modèle peut utiliser pour se corriger.
         nom = action["nom"]
         args = action["args"]
-        # Trier les clés rend la comparaison indépendante de leur ordre.
-        cle = (nom, json.dumps(args, sort_keys=True, ensure_ascii=False))
-        if cle in appels_vus:
-            resultat = {
-                "statut": "refus",
-                "resultat": (
-                    f"Appel identique au tour {appels_vus[cle]}, non réexécuté. "
-                    "Utilise son observation. Si une information manque, choisis "
-                    "un autre appel pertinent. Sinon, donne ta réponse finale."
-                ),
-            }
-        else:
-            appels_vus[cle] = tour
-            resultat = executer_outil(nom, args, role)
+        resultat = executer_outil(nom, args, role)
 
         outils_utilises.append({"nom": nom, "statut": resultat["statut"]})
         observations.append({"appel": action, "observation": resultat})
