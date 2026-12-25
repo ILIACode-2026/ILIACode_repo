@@ -1,5 +1,3 @@
-# A implementer (Etudiant 2.3) : Tests pytest pour client_vllm.py (format, refus 401 sans cle, reglages.json)
-
 """Tests unitaires du client vLLM."""
 
 from __future__ import annotations
@@ -12,6 +10,9 @@ import pytest
 
 from brique2_serving.client_vllm import (
     VLLMAuthError,
+    VLLMRequestError,
+    verifier_refus_sans_cle,
+    verifier_sante_vllm,
     charger_reglages,
     demander,
     formulaire,
@@ -48,14 +49,15 @@ def test_formulaire_format_et_guided_json(tmp_path: Path) -> None:
     }
     msgs = [{"role": "user", "content": "Analyse la fonction."}]
 
+    reglages_actifs = charger_reglages()
     payload_simple = formulaire(msgs, type_demande="fonction")
     assert payload_simple["messages"] == msgs
-    assert payload_simple["temperature"] == pytest.approx(0.2)
-    assert payload_simple["top_p"] == pytest.approx(0.95)
+    assert payload_simple["temperature"] == pytest.approx(reglages_actifs["fonction"]["temperature"])
+    assert payload_simple["top_p"] == pytest.approx(reglages_actifs["fonction"]["top_p"])
     assert "response_format" not in payload_simple
 
     payload_json = formulaire(msgs, type_demande="agent_outil", schema_json=schema_agent)
-    assert payload_json["temperature"] == pytest.approx(0.1)
+    assert payload_json["temperature"] == pytest.approx(reglages_actifs["agent_outil"]["temperature"])
     assert payload_json["response_format"]["type"] == "json_schema"
     assert payload_json["response_format"]["json_schema"]["schema"] == schema_agent
 
@@ -127,3 +129,70 @@ def test_demander_authentifie_normal_et_streaming() -> None:
             client=mock_client,
         )
         assert "".join(list(flux)) == "Bonjour ILIACode!"
+
+
+def test_verifier_sante_vllm_et_refus_sans_cle(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Verifie verifier_sante_vllm (200 et 401) ainsi que verifier_refus_sans_cle (401 -> True, 200 -> False)."""
+    import brique2_serving.client_vllm as cv_mod
+
+    real_client = httpx.Client
+
+    def handler_protege(request: httpx.Request) -> httpx.Response:
+        if request.headers.get("Authorization") != "Bearer cle-ok":
+            return httpx.Response(401, json={"error": "Unauthorized"})
+        return httpx.Response(200, json={"data": [{"id": "moteur_darija_gptq"}]})
+
+    monkeypatch.setattr(
+        cv_mod.httpx,
+        "Client",
+        lambda *a, **kw: real_client(transport=httpx.MockTransport(handler_protege), **kw),
+    )
+
+    sante = verifier_sante_vllm(url_vllm="http://mock-vllm.local/v1", api_key="cle-ok")
+    assert sante["data"][0]["id"] == "moteur_darija_gptq"
+    assert verifier_refus_sans_cle(url_vllm="http://mock-vllm.local") is True
+
+    with pytest.raises(VLLMAuthError):
+        verifier_sante_vllm(url_vllm="http://mock-vllm.local/v1", api_key="mauvaise-cle")
+
+    # Serveur non protege (200 sans cle) -> verifier_refus_sans_cle doit retourner False
+    monkeypatch.setattr(
+        cv_mod.httpx,
+        "Client",
+        lambda *a, **kw: real_client(transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={})), **kw),
+    )
+    assert verifier_refus_sans_cle(url_vllm="http://mock-vllm.local/v1") is False
+
+
+def test_demander_erreurs_http_500_choices_vide_et_surcharges_formulaire() -> None:
+    """Verifie VLLMRequestError sur HTTP 500 ou reponse sans choices, et les surcharges de formulaire()."""
+    payload = formulaire(
+        [{"role": "user", "content": "Test"}],
+        type_demande="tests",
+        temperature=0.33,
+        top_p=0.85,
+        max_tokens=111,
+        stream=True,
+    )
+    assert payload["temperature"] == pytest.approx(0.33)
+    assert payload["top_p"] == pytest.approx(0.85)
+    assert payload["max_tokens"] == 111
+    assert payload["stream"] is True
+
+    with httpx.Client(transport=httpx.MockTransport(lambda _r: httpx.Response(500, text="Internal Error"))) as c500:
+        with pytest.raises(VLLMRequestError, match="HTTP 500"):
+            demander(
+                [{"role": "user", "content": "boom"}],
+                url_vllm="http://mock-vllm.local/v1",
+                api_key="ok",
+                client=c500,
+            )
+
+    with httpx.Client(transport=httpx.MockTransport(lambda _r: httpx.Response(200, json={"choices": []}))) as c_empty:
+        with pytest.raises(VLLMRequestError, match="choices"):
+            demander(
+                [{"role": "user", "content": "vide"}],
+                url_vllm="http://mock-vllm.local/v1",
+                api_key="ok",
+                client=c_empty,
+            )
