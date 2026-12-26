@@ -10,6 +10,7 @@ import pytest
 from brique2_serving.eval_pass_at_1 import (
     calculer_stats_proportion,
     charger_taches_pass_at_1,
+    comparer_bruit_cours,
     comparer_pass_at_1_mcnemar,
     estimateur_pass_at_k,
     evaluer_solutions_pass_at_1,
@@ -103,3 +104,23 @@ def test_extraire_code_cas_limites_et_jeu_pass_at_1_reel(tmp_path: Path) -> None
     mc = comparer_pass_at_1_mcnemar(ev, ev)
     assert mc["a_seul_ok"] == 0 and mc["b_seul_ok"] == 0
     assert mc["significatif_5pct"] is False
+
+
+def test_bruit_cours_sigma_et_regle_2sigma() -> None:
+    """Verifie l'ecart-type sigma = sqrt(p*(1-p)/n) et le seuil 2*sigma_ecart (GenAI S1/S3)."""
+    st_s3 = calculer_stats_proportion(8, 9)
+    assert abs(st_s3["sigma"] - 0.1048) < 0.001
+
+    cmp_he = comparer_bruit_cours(0.537, 164, 0.616, 164)
+    assert 5.3 <= cmp_he["sigma_ecart_pct"] <= 5.5
+    assert 1.4 <= cmp_he["ratio_sigma"] <= 1.5
+    assert cmp_he["au_dela_du_bruit"] is False
+    assert cmp_he["verdict_cours"] == "dans_le_bruit"
+
+    cmp_e1 = comparer_bruit_cours(15 / 40, 40, 14 / 40, 40)
+    assert cmp_e1["au_dela_du_bruit"] is False
+    assert cmp_e1["verdict_cours"] == "dans_le_bruit"
+
+    cmp_sig = comparer_bruit_cours(0.40, 40, 0.80, 40)
+    assert cmp_sig["au_dela_du_bruit"] is True
+    assert cmp_sig["verdict_cours"] == "gain_significatif"
