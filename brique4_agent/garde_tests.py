@@ -52,4 +52,7 @@ def _garde(evenement, args):
         raise PermissionError(f"bloque par le bac a sable : {evenement}")
 
 
+# Avec Python 3.11 sous Windows, colorama (couleurs, facultatif pour pytest) charge une DLL que le garde refuse :
+# pytest ne demarrait pas. None fait croire que colorama n'est pas installe, sans affaiblir le garde.
+sys.modules["colorama"] = None
 sys.addaudithook(_garde)
