@@ -6,7 +6,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from fastapi.responses import StreamingResponse
 
 from .audit import clean
-from .config import api_model, mode
+from .config import api_model, mode, resolve_role
 from .memory_manager import database, persist, session
 from .orchestrateur import Chat, provider, update_memory
 from .router_intention import detecter_type, parameters
@@ -44,6 +44,7 @@ def _active_model(req: Chat, active_mode: str) -> str:
 
 
 def pipeline(req, user, tasks):
+    req.role = resolve_role(req.role)
     active_mode = mode()
     with database() as db:
         row = session(db, user, req.role, req.session_id)

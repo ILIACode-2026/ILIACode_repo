@@ -5,21 +5,34 @@ from secrets import token_hex
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .config import Role
+from .config import Role, resolve_role
 from .memory_manager import create, database, session
 
 router = APIRouter(prefix="/api")
 
 
 def owner(ilia_user: str | None = Cookie(default=None)):
+    # Valide le cookie local comme un identifier hex avant toute isolation de session.
     if not ilia_user or len(ilia_user) != 64:
+        raise HTTPException(401, "Initialize the local workspace")
+    try:
+        bytes.fromhex(ilia_user)
+    except ValueError:
         raise HTTPException(401, "Initialize the local workspace")
     return sha256(ilia_user.encode()).hexdigest()
 
 
 @router.post("/identity")
 def identity(response: Response, ilia_user: str | None = Cookie(default=None)):
-    token = ilia_user if ilia_user and len(ilia_user) == 64 else token_hex(32)
+    # Recrée un cookie local si un identifier invalide est envoyé.
+    valid = False
+    if ilia_user and len(ilia_user) == 64:
+        try:
+            bytes.fromhex(ilia_user)
+            valid = True
+        except ValueError:
+            valid = False
+    token = ilia_user if valid else token_hex(32)
     response.set_cookie(
         "ilia_user", token, httponly=True, samesite="strict", max_age=31536000
     )
@@ -31,7 +44,8 @@ class Title(BaseModel):
 
 
 @router.get("/sessions")
-def sessions(role: Role, user=Depends(owner)):
+def sessions(role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         return [
             dict(r)
@@ -43,14 +57,16 @@ def sessions(role: Role, user=Depends(owner)):
 
 
 @router.post("/sessions")
-def new(role: Role, user=Depends(owner)):
+def new(role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         row = create(db, user, role)
         return {"id": row["id"], "title": row["title"]}
 
 
 @router.get("/sessions/{sid}")
-def history(sid: str, role: Role, user=Depends(owner)):
+def history(sid: str, role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         row = session(db, user, role, sid)
         return {
@@ -67,7 +83,8 @@ def history(sid: str, role: Role, user=Depends(owner)):
 
 
 @router.patch("/sessions/{sid}")
-def rename(sid: str, role: Role, body: Title, user=Depends(owner)):
+def rename(sid: str, role: str, body: Title, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         session(db, user, role, sid)
         db.execute("UPDATE sessions SET title=? WHERE id=?", (body.title, sid))
@@ -75,7 +92,8 @@ def rename(sid: str, role: Role, body: Title, user=Depends(owner)):
 
 
 @router.delete("/sessions/{sid}")
-def delete(sid: str, role: Role, user=Depends(owner)):
+def delete(sid: str, role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         session(db, user, role, sid)
         db.execute("DELETE FROM sessions WHERE id=?", (sid,))
@@ -86,8 +104,9 @@ def delete(sid: str, role: Role, user=Depends(owner)):
 
 @router.api_route("/memory/{user_id}/{role}", methods=["GET", "DELETE"])
 def memory(
-    user_id: str, role: Role, session_id: str, request: Request, user=Depends(owner)
+    user_id: str, role: str, session_id: str, request: Request, user=Depends(owner)
 ):
+    role = resolve_role(role)
     if user_id != "me":
         raise HTTPException(403, "Private conversation")
     with database() as db:
