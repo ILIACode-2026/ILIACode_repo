@@ -50,7 +50,8 @@ def _brique3_en_attente():
 
 
 if _brique3_en_attente():
-    DEPOT_DIR, ACL_PATH = TEMPORAIRE / "depot_entreprise", TEMPORAIRE / "acl_policy.json"
+    # depot_brique3 : copie du depot de la brique 3, dont la branche n'est pas encore fusionnee.
+    DEPOT_DIR, ACL_PATH = TEMPORAIRE / "depot_brique3", TEMPORAIRE / "acl_policy.json"
 
 RAG_TEMPORAIRE = not hasattr(_rag, "search_rag")
 if RAG_TEMPORAIRE:
