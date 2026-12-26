@@ -71,6 +71,8 @@ def test_resultats_arbitrage_l4_pdf_et_choix_moteur_coherents() -> None:
     choix_txt = (B2_DIR / "choix_moteur.md").read_text(encoding="utf-8")
     assert "[À compléter" not in choix_txt
     assert "ADOPTÉ" in choix_txt
+    assert "+1,77 %" in choix_txt
+    assert "8,2695" in choix_txt
 
     # Verifications croisees automatiques lorsque PR 1 (config_brique2.json) est fusionnee
     cfg_path = B2_DIR / "config_brique2.json"
