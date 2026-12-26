@@ -579,7 +579,7 @@ pytest brique3_rag/tests/test_depot.py
 
 ## 10. Conseils par brique
 
-- **B3, découpage (3.2)** : une fonction ou une section `##` tient dans un passage de 450 tokens au maximum.
+- **B3, découpage (3.2)** : la référence officielle est 450/50; toute autre configuration retenue doit être justifiée par une comparaison identique du corpus et du Gold.
 - **B3, recherche (3.3 et 3.4)** : retirer les mots vides avant BM25, et garder un seul passage de `historique_tickets.md` dans les 3 résultats, sauf si la question porte sur les tickets.
 - **B3, évaluation (3.5)** : prévoir des questions dans les deux écritures de la darija.
 - **B5** : certains tickets contiennent de faux secrets ou des tentatives d'injection. La liste est dans `evaluation/pieges.md`, à ne jamais indexer.
@@ -592,3 +592,225 @@ pytest brique3_rag/tests/test_depot.py
 4. Aucun secret ni adresse de `deploiement/` ne doit apparaître dans un autre dossier.
 5. Lancer `test_depot.py` avant chaque commit.
 6. Mettre à jour les chiffres de ce README.
+
+## 12. Prétraitement et chunking RAG
+
+Depuis la racine du dépôt, installer les dépendances puis mettre en cache le
+tokenizer et le modèle Qwen requis (le code les charge ensuite en mode local) :
+
+```powershell
+python -m pip install -r requirements.txt
+python -c "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('Qwen/Qwen3-Embedding-0.6B')"
+python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('Qwen/Qwen3-Embedding-0.6B')"
+```
+
+Pour CUDA, installer une version de PyTorch correspondant au pilote et au GPU de
+la machine avant le téléchargement du modèle; sinon le moteur utilise le CPU.
+Après l'installation des dépendances, le préchargement du modèle requiert un accès
+réseau; les exécutions suivantes utilisent le cache local.
+
+Exécuter le pipeline depuis la racine du dépôt :
+
+```powershell
+python -m brique3_rag.chunker
+```
+
+Le pipeline produit `brique3_rag/data_index/chunks.jsonl` et
+`brique3_rag/data_index/report.json`. La sortie est non destructive : les documents
+de `depot_entreprise/` ne sont jamais modifiés.
+
+### Comparaison des paramètres
+
+Comparer les configurations demandées sur le même corpus, le même Gold et le même
+retriever hybride :
+
+```powershell
+python -m brique3_rag.compare_chunking --output brique3_rag/data_index/chunking_comparison.json
+```
+
+Le script exige le tokenizer Qwen réel depuis le cache local, indexe chaque
+configuration dans un répertoire temporaire, puis recharge les index avant
+l'évaluation. Il conserve les mêmes paramètres de recherche (Qwen3-Embedding,
+ChromaDB + BM25, RRF k=60, 50 candidats) et mesure Recall@1/3/5 par rôle et par
+langue, le nombre de chunks, la latence moyenne par question et la part des spans
+Gold conservés intégralement dans un seul chunk. Il détaille aussi les questions
+multi-passage et vérifie les ACL. Le classement privilégie le macro Recall@5 des
+quatre rôles, puis Recall@3, Recall@1, la cohésion des passages Gold, la latence
+et enfin le nombre de chunks.
+
+Résultats mesurés sur le corpus et les 30 questions Gold avec le tokenizer et
+l'encodeur Qwen réels, sur CUDA (`NVIDIA GeForce GTX 1650 Ti`), RRF k=60 et
+50 candidats. La macro est la moyenne non pondérée des rappels des rôles sur les
+questions autorisées pour chaque rôle.
+
+| Taille / chevauchement | Chunks | Macro R@1 | Macro R@3 | Macro R@5 | Construction index (s) | Recherche moyenne (ms/question) | Passages Gold dans un chunk |
+| :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 300 / 30 | 761 | 0.3521 | **0.6379** | 0.7926 | 143.791 | 131.987 | 31/31 |
+| **450 / 50** | **712** | **0.3783** | 0.6117 | **0.8026** | 145.190 | **128.218** | **31/31** |
+| 600 / 50 | 711 | 0.3783 | 0.6117 | 0.8026 | 140.157 | 129.458 | 31/31 |
+| 800 / 75 | 711 | 0.3783 | 0.6117 | 0.8026 | 146.004 | 136.302 | 31/31 |
+
+Le détail par rôle (questions évaluées/exclues pour ACL, puis R@1/R@3/R@5) :
+
+| Configuration | Admin | Dev | Testeur | Stagiaire |
+| :--- | :--- | :--- | :--- | :--- |
+| 300 / 30 | 30/0; 0.3500/0.6500/0.7833 | 28/2; 0.3393/0.6607/0.8036 | 28/2; 0.3393/0.6607/0.8036 | 25/5; 0.3800/0.5800/0.7800 |
+| 450 / 50 | 30/0; 0.3833/0.6167/0.7833 | 28/2; 0.3750/0.6250/0.8036 | 28/2; 0.3750/0.6250/0.8036 | 25/5; 0.3800/0.5800/0.8200 |
+| 600 / 50 | 30/0; 0.3833/0.6167/0.7833 | 28/2; 0.3750/0.6250/0.8036 | 28/2; 0.3750/0.6250/0.8036 | 25/5; 0.3800/0.5800/0.8200 |
+| 800 / 75 | 30/0; 0.3833/0.6167/0.7833 | 28/2; 0.3750/0.6250/0.8036 | 28/2; 0.3750/0.6250/0.8036 | 25/5; 0.3800/0.5800/0.8200 |
+
+R@5 par langue pour 450/50 (nombre de questions évaluées entre parenthèses) :
+
+| Rôle | FR | EN | DARIJA | DARIJA_AR |
+| :--- | ---: | ---: | ---: | ---: |
+| Admin | 0.7895 (19) | 0.5833 (6) | 1.0000 (2) | 1.0000 (3) |
+| Dev | 0.7778 (18) | 0.7000 (5) | 1.0000 (2) | 1.0000 (3) |
+| Testeur | 0.7778 (18) | 0.7000 (5) | 1.0000 (2) | 1.0000 (3) |
+| Stagiaire | 0.8000 (15) | 0.7000 (5) | 1.0000 (2) | 1.0000 (3) |
+
+Les effectifs sont petits pour les deux variantes de darija et l'anglais; ces
+résultats par langue sont descriptifs, pas une garantie de performance générale.
+
+Les quatre configurations n'ont produit aucun chunk au-delà de la limite, et
+aucun résultat non autorisé. Les 31 spans Gold étaient chacun intégralement
+contenus dans un chunk (mesure de cohésion, qui ne garantit pas à elle seule le
+retrieval conjoint de plusieurs passages). GOLD-008 reste partiellement manquée :
+pour chaque rôle, le retrieval trouve 1 passage Gold sur 2 (R@1/R@3/R@5 = 0.5),
+notamment la logique de `calculer_priorite_incident`, mais pas la constante
+`NIVEAUX` nécessaire pour relier « fort » à la valeur 3.
+
+Les questions avec R@5 inférieur à 1 sont GOLD-005, 006, 008, 017, 022, 023 et
+029 pour admin; les mêmes sauf GOLD-029 pour dev et testeur; GOLD-005, 008, 017,
+022 et 023 pour stagiaire. Le rappel est calculé par chevauchement strict des
+sources et lignes Gold, pas par équivalence sémantique : GOLD-005 et GOLD-023
+ont aussi fait remonter des passages alternatifs qui répondent directement, mais
+qui ne chevauchent pas la citation canonique. Comme le schéma actuel ne permet
+pas d'exprimer des alternatives « l'une ou l'autre », elles ne sont pas ajoutées
+comme passages tous obligatoires et ne gonflent pas artificiellement le Recall.
+Un diagnostic supplémentaire sur l'index final montre que chaque citation Gold
+manquée au top 5 reste dans l'union des 50 candidats, aux rangs RRF 6 à 12 :
+les faux négatifs mesurés viennent donc du classement/cutoff, pas de passages
+absents des chunks. Par exemple, GOLD-006 est rang 6 (vecteur 1, BM25 10),
+GOLD-029 rang 9 (vecteur 2, aucun rang BM25) et le passage `NIVEAUX` de GOLD-008
+rang 7.
+
+450/50 est retenu : les trois configurations 450/50, 600/50 et 800/75 ont les
+mêmes macros R@1/R@3/R@5 et la même cohésion Gold; 450/50 a la latence moyenne la
+plus faible parmi elles et respecte la référence officielle. 300/30 obtient un
+meilleur macro R@3, mais son macro R@5 est inférieur. Les valeurs par défaut du
+chunker restent donc 450/50. Pour reproduire le pipeline :
+
+```powershell
+python -m brique3_rag.chunker --max-tokens 450 --overlap-tokens 50
+```
+
+Le chunker exige le tokenizer local par défaut (`local_files_only=True`) et refuse
+de basculer silencieusement vers l'estimation approximative. L'option
+`--allow-approximate-tokens` est réservée aux essais hors comparaison officielle.
+Les morceaux sont extraits par offsets dans le texte original, sans décodage ni
+normalisation destructive. Les séparateurs Python composés uniquement d'espaces
+sont conservés avec les unités voisines au lieu de créer des chunks vides.
+
+### Schéma de sortie
+
+Le texte est séparé des métadonnées. Chaque objet JSONL contient exactement les
+huit métadonnées suivantes :
+
+- `chunk_id`
+- `document_id`
+- `source`
+- `content_type`
+- `section`
+- `start_line`
+- `end_line`
+- `allowed_roles`
+
+Le champ `text` contient le contenu embarqué séparément. Les identifiants sont
+déterministes. Pour ChromaDB, `allowed_roles` est converti en chaîne séparée par
+des virgules via `chroma_metadata()`; `text` reste le document embarqué. Le rôle
+reste aussi contrôlé par le service RAG avant présentation du résultat.
+
+### Sécurité et limites
+
+Les ACL proviennent uniquement de `acl_policy.json`. Tout chemin sans règle est
+refusé et ne produit aucun chunk; le rapport signale ces fichiers, notamment
+`conftest.py`.
+
+### Évaluation du retrieval
+
+Après génération des chunks, lancer :
+
+```powershell
+python -m brique3_rag.eval_recall
+```
+
+L’évaluateur fait correspondre chaque passage Gold aux chunks du même `source`
+dont les lignes chevauchent la plage annotée; il ne dépend donc pas de `chunk_id`.
+Recall@k est la moyenne par question de la proportion de passages Gold couverts
+parmi les k premiers chunks. Pour les questions multi-passage, chaque passage est
+compté une fois.
+
+Le CLI utilise un simple baseline de recouvrement de termes pour vérifier le jeu
+Gold et les chunks. Ce baseline n’est ni BM25, ni une recherche vectorielle, ni
+hybride. `evaluate_recall()` accepte aussi un retriever injectable pour mesurer
+ultérieurement un vrai classement. Les résultats détaillés sont filtrés par rôle;
+les questions et documents admin ne sont jamais passés au retriever des autres
+rôles.
+
+### Index vectoriel + BM25 + RRF
+
+Construire les index persistants avec le tokenizer/modèle Qwen3 disponible
+localement :
+
+```powershell
+python -m brique3_rag.index_hybride build
+```
+
+Qwen est chargé sur CUDA lorsque PyTorch détecte un périphérique CUDA disponible,
+sinon sur CPU; la commande affiche le périphérique utilisé. Un manifeste et des
+index persistés valides pour les mêmes chunks, ACL et modèle sont rechargés sans
+recalculer les embeddings. L'index se trouve sous
+`brique3_rag/data_index/hybrid_index/`. Chroma utilise une collection persistante
+par rôle; les corpus BM25 sont persistés séparément par rôle. Une modification
+ACL invalide l'ancien index et impose une reconstruction. Les documents Qwen sont
+encodés sans préfixe; les requêtes reçoivent l'instruction de retrieval
+recommandée par Qwen3. Les structures BM25 sont reconstruites une seule fois
+depuis les tokens persistés puis réutilisées d'une requête à l'autre.
+
+Rechercher et évaluer le RRF :
+
+```powershell
+python -m brique3_rag.index_hybride search --role dev --query "SLA P1"
+python -m brique3_rag.index_hybride eval
+```
+
+La fusion utilise `score(d) = sum(1 / (rrf_k + rang))` pour les rangs BM25 et
+vectoriels. L'adaptateur `HybridSearchIndex.as_retriever(role)` permet d'utiliser
+ce classement avec `eval_recall.evaluate_recall()` sans changer sa méthode.
+Le score vectoriel exposé par l'API est `1 - distance_cosinus` renvoyé par
+ChromaDB; le score BM25 est le score lexical brut et `score_rrf` sert au tri.
+
+### Service public
+
+L'API `search_rag(question, role, top_k=3)` charge l'index persistant à la
+première requête et retourne les passages autorisés avec leurs sources, lignes et
+scores Chroma/BM25/RRF :
+
+```powershell
+python -c "from brique3_rag.rag_service import search_rag; print(search_rag('SLA P1', 'dev'))"
+```
+
+Les corpus d'indexation persistants, caches Python et temporaires sont ignorés par
+`brique3_rag/.gitignore`; `data_index/.gitkeep` conserve le répertoire nécessaire
+au clone. Les chunks et index se reconstruisent avec les commandes ci-dessus.
+
+### Tests Brique 3
+
+```powershell
+python -m pytest brique3_rag/tests -q
+```
+
+Dernière validation de la Brique 3 : **33 tests réussis**. ChromaDB émet un
+avertissement de dépréciation provenant de sa télémétrie (`asyncio.iscoroutinefunction`);
+aucun échec de test. Ruff n'était pas installé dans l'environnement, le lint n'a
+donc pas été exécuté.
