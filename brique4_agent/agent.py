@@ -16,7 +16,7 @@ REFUS = "Je ne trouve pas dans le dépôt"
 
 def demander(messages, *, type_demande, schema_json):
     """Point de raccordement avec la brique 2, chargé au premier appel."""
-    chemin = os.getenv("ILIACODE_CLIENT_VLLM", "brique2_vllm.client_vllm")
+    chemin = os.getenv("ILIACODE_CLIENT_VLLM", "brique2_serving.client_vllm")
     client_vllm = import_module(chemin)
     # Certains clients règlent ces valeurs directement via le profil B2.
     parametres = signature(client_vllm.demander).parameters
