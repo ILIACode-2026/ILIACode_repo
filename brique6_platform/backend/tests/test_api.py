@@ -72,13 +72,34 @@ def test_stream_review_and_archive(client):
     client.delete("/api/memory/me/dev", params=scope)
     assert not client.get("/api/memory/me/dev", params=scope).json()["resume"]
     assert (
-        len(
-            client.get("/api/sessions/" + scope["session_id"], params=scope).json()[
-                "turns"
-            ]
-        )
-        == 1
+        client.get("/api/sessions/" + scope["session_id"], params=scope).json()[
+            "turns"
+        ]
+        == []
     )
+
+
+def test_memory_reset_clears_history_and_context(client):
+    # Vérifie qu'un reset efface le résumé, l'historique et le contexte du prochain tour.
+    scope = conversation(client)
+    first = client.post(
+        "/api/chat",
+        json=scope | {"question": PROMPTS["en"]},
+    )
+    assert first.status_code == 200
+    reset = client.delete("/api/memory/me/dev", params=scope)
+    assert reset.status_code == 200
+    assert reset.json() == {"resume": ""}
+    assert client.get("/api/memory/me/dev", params=scope).json() == {"resume": ""}
+    assert (
+        client.get("/api/sessions/" + scope["session_id"], params=scope).json()["turns"]
+        == []
+    )
+    next_reply = client.post(
+        "/api/chat",
+        json=scope | {"question": "summary"},
+    ).json()
+    assert next_reply["reponse"] == "No previous discussion."
 
 
 def test_acl_and_isolation(client):

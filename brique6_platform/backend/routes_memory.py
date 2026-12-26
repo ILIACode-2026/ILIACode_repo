@@ -96,5 +96,7 @@ def memory(
             db.execute(
                 "UPDATE sessions SET rev=rev+1,summary='' WHERE id=?", (session_id,)
             )
+            # Efface le contexte conversationnel; les archives d'audit restent conservées.
+            db.execute("DELETE FROM turns WHERE sid=?", (session_id,))
             return {"resume": ""}
         return {"resume": row["summary"]}
