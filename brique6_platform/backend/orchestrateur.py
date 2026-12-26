@@ -38,7 +38,7 @@ LANG_LABELS = {
 
 class Chat(BaseModel):
     session_id: str
-    role: Role
+    role: str
     question: str = Field(min_length=1, max_length=8000)
     language: Literal["en", "fr", "darija"] = "en"
     type_demande: Intent | None = None

@@ -9,8 +9,9 @@ def clean(text):
 
 
 def log(owner, role, event, detail):
+    # Assainit le detail avant son stockage dans le journal audit.
     with database() as db:
-        record(db, owner, role, event, detail)
+        record(db, owner, role, event, sanitize_fields(detail))
 
 
 def sanitize_fields(value):

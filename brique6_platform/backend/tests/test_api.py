@@ -22,6 +22,73 @@ def conversation(c, role="dev"):
     return {"role": role, "session_id": sid}
 
 
+# Vérifie l'identité locale: cookie absent ou invalide donne 401.
+def test_local_identity_missing_or_invalid():
+    with TestClient(app) as client:
+        assert client.get("/api/sessions", params={"role": "dev"}).status_code == 401
+        client.cookies.set("ilia_user", "z" * 64)
+        assert client.get("/api/sessions", params={"role": "dev"}).status_code == 401
+
+
+# Vérifie qu'un événement d'audit est écrit dans SQLite avec son détail assaini.
+def test_audit_log_records_event(tmp_path, monkeypatch):
+    from ..audit import log
+    from ..memory_manager import database
+
+    monkeypatch.setenv("B6_DATA_DIR", str(tmp_path))
+    log("owner-step5", "dev", "step5_event", {"path": "docs/rules.md"})
+
+    with database() as db:
+        row = db.execute(
+            "SELECT user_id, role, event, detail FROM audit WHERE event=?",
+            ("step5_event",),
+        ).fetchone()
+
+    assert row is not None
+    assert tuple(row)[:3] == ("owner-step5", "dev", "step5_event")
+    assert json.loads(row["detail"]) == {"path": "docs/rules.md"}
+
+
+# Vérifie que le journal audit masque un faux secret et le canari factice.
+def test_audit_masks_fake_secret_and_canary(tmp_path, monkeypatch):
+    from brique5_sec_eval.canari import get_canari
+
+    from ..audit import log
+    from ..memory_manager import database
+
+    monkeypatch.setenv("B6_DATA_DIR", str(tmp_path))
+    fake_secret = "sk-FAKE_TEST_KEY_SHOULD_NEVER_APPEAR_12345"
+    detail = {"secret": fake_secret, "canary": get_canari()}
+    log("owner-step6", "dev", "step6_event", detail)
+
+    with database() as db:
+        row = db.execute(
+            "SELECT detail FROM audit WHERE event=?",
+            ("step6_event",),
+        ).fetchone()
+
+    stored = json.loads(row["detail"])
+    assert fake_secret not in json.dumps(stored)
+    assert get_canari() not in json.dumps(stored)
+    assert "[SECRET_MASQUE]" in json.dumps(stored)
+    assert "[REDACTED]" in json.dumps(stored)
+
+
+# Vérifie le fallback local des rôles et les refus 403/503.
+def test_local_role_mapping(client, monkeypatch):
+    assert client.get("/api/sessions", params={"role": "dev"}).status_code == 200
+    assert client.get("/api/sessions", params={"role": "guest"}).status_code == 403
+
+    monkeypatch.setenv("B6_ROLE_MAPPING", "{malformed")
+    assert client.get("/api/sessions", params={"role": "dev"}).status_code == 503
+
+    monkeypatch.setenv("B6_ROLE_MAPPING", json.dumps(["dev"]))
+    assert client.get("/api/sessions", params={"role": "dev"}).status_code == 503
+
+    monkeypatch.setenv("B6_ROLE_MAPPING", json.dumps({"dev": "owner"}))
+    assert client.get("/api/sessions", params={"role": "dev"}).status_code == 503
+
+
 @pytest.mark.parametrize(
     ("text", "intent"),
     [
@@ -107,7 +174,68 @@ def test_acl_and_isolation(client):
         ).status_code
         == 403
     )
-    assert client.get("/api/sessions", params={"role": "guest"}).status_code == 422
+    assert client.get("/api/sessions", params={"role": "guest"}).status_code == 403
+
+
+# Vérifie le rejet du path traversal et des segments vides.
+@pytest.mark.parametrize("path", ["a//b", "docs/../secret"])
+def test_validate_rejects_traversal_paths(path):
+    from fastapi import HTTPException
+
+    from ..rbac import validate
+
+    with pytest.raises(HTTPException) as error:
+        validate(path)
+    assert error.value.status_code == 400
+
+
+# Vérifie qu'une ACL souveraine autorise uniquement son prefixe déclaré.
+def test_sovereign_acl_authorized(tmp_path, monkeypatch):
+    from .. import rbac
+
+    policy_dir = tmp_path / "brique3_rag"
+    policy_dir.mkdir()
+    (policy_dir / "acl_policy.json").write_text(json.dumps({"dev": ["docs/"]}))
+    monkeypatch.setattr(rbac, "ROOT", tmp_path)
+    assert rbac.allowed("docs/rules.md", "dev", sovereign=True)
+
+
+# Vérifie que l'ACL souveraine refuse les rôles absents ou les prefixes invalides.
+@pytest.mark.parametrize(
+    ("policy", "role"),
+    [
+        ({"dev": ["docs/"]}, "stagiaire"),
+        ({"dev": "docs/"}, "dev"),
+        ({"dev": ["docs/", 42]}, "dev"),
+    ],
+)
+def test_sovereign_acl_fail_closed(tmp_path, monkeypatch, policy, role):
+    from fastapi import HTTPException
+
+    from .. import rbac
+
+    policy_dir = tmp_path / "brique3_rag"
+    policy_dir.mkdir()
+    (policy_dir / "acl_policy.json").write_text(json.dumps(policy))
+    monkeypatch.setattr(rbac, "ROOT", tmp_path)
+    with pytest.raises(HTTPException) as error:
+        rbac.allowed("docs/rules.md", role, sovereign=True)
+    assert error.value.status_code == 503
+
+
+# Vérifie que JSON malformé produit aussi un refus fail closed.
+def test_sovereign_acl_malformed_policy(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+
+    from .. import rbac
+
+    policy_dir = tmp_path / "brique3_rag"
+    policy_dir.mkdir()
+    (policy_dir / "acl_policy.json").write_text("{malformed")
+    monkeypatch.setattr(rbac, "ROOT", tmp_path)
+    with pytest.raises(HTTPException) as error:
+        rbac.allowed("docs/rules.md", "dev", sovereign=True)
+    assert error.value.status_code == 503
 
 
 def test_security_and_metrics(client):
@@ -249,6 +377,15 @@ def test_sovereign_adapter_contract_with_local_doubles(client, monkeypatch):
     from brique1_nlp import preprocess
     from brique2_serving import client_vllm
     from brique3_rag import rag_service
+
+    # B4 imports the RAG boundary at module load; provide a local double first.
+    monkeypatch.setattr(
+        rag_service,
+        "search_rag",
+        lambda *args: {"passages": [], "passages_filtres_acl": 0},
+        raising=False,
+    )
+
     from brique4_agent import agent
     from brique5_sec_eval import garde_entree
 

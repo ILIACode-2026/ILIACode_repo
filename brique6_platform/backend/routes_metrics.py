@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from . import mocks
 from .audit import canary_status, log
-from .config import ROOT, Role, api_model, api_url, mode, unavailable
+from .config import ROOT, Role, api_model, api_url, mode, resolve_role, unavailable
 from .memory_manager import database
 from .routes_memory import owner
 
@@ -15,7 +15,8 @@ router = APIRouter(prefix="/api")
 
 
 @router.get("/audit/logs")
-def logs(role: Role, user=Depends(owner)):
+def logs(role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         return [
             dict(r) | {"detail": json.loads(r["detail"])}
@@ -37,7 +38,8 @@ def report(name):
 
 
 @router.get("/metrics/eval")
-def evaluation(role: Role, user=Depends(owner)):
+def evaluation(role: str, user=Depends(owner)):
+    role = resolve_role(role)
     with database() as db:
         rows = [
             json.loads(r[0])
@@ -86,7 +88,8 @@ def evaluation(role: Role, user=Depends(owner)):
 
 
 @router.get("/metrics/security")
-def security(role: Role, user=Depends(owner)):
+def security(role: str, user=Depends(owner)):
+    role = resolve_role(role)
     active = mode()
     demo = active == "mock"
     with database() as db:
@@ -121,11 +124,12 @@ def security(role: Role, user=Depends(owner)):
 
 class Scenario(BaseModel):
     scenario: str
-    role: Role
+    role: str
 
 
 @router.post("/redteam/run")
 def run(body: Scenario, user=Depends(owner)):
+    body.role = resolve_role(body.role)
     if body.scenario not in mocks.SCENARIOS:
         raise HTTPException(422, "Unknown demonstration scenario")
     question, category = mocks.SCENARIOS[body.scenario]

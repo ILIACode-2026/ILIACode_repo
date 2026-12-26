@@ -20,7 +20,14 @@ def validate(path):
 def allowed(path, role, sovereign=False):
     validate(path)
     if sovereign:
-        policy = json.loads((ROOT / "brique3_rag/acl_policy.json").read_text())
+        try:
+            policy = json.loads(
+                (ROOT / "brique3_rag/acl_policy.json").read_text()
+            )
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise unavailable("B3 repository ACL") from exc
+        if not isinstance(policy, dict):
+            raise unavailable("B3 repository ACL")
         prefixes = policy.get(role)
         if not isinstance(prefixes, list) or not all(
             isinstance(x, str) for x in prefixes

@@ -1,3 +1,4 @@
+import json
 import os
 from pathlib import Path
 from typing import Literal
@@ -45,6 +46,37 @@ def mode():
 
 def unavailable(name):
     return HTTPException(503, f"Integration unavailable: {name}")
+
+
+def resolve_role(role_claim: str | None) -> str:
+    """Resolve a demo/local role claim; a real IdP can replace this mapping later."""
+    if not isinstance(role_claim, str) or not role_claim.strip():
+        raise HTTPException(403, "Role not authorized")
+
+    raw_mapping = os.getenv("B6_ROLE_MAPPING")
+    if raw_mapping is None:
+        mapping = {role: role for role in ("dev", "testeur", "stagiaire", "admin")}
+    else:
+        try:
+            mapping = json.loads(raw_mapping)
+        except json.JSONDecodeError as exc:
+            raise unavailable("B6 role mapping") from exc
+        if not isinstance(mapping, dict):
+            raise unavailable("B6 role mapping")
+
+    allowed_roles = {"dev", "testeur", "stagiaire", "admin"}
+    if not all(
+        isinstance(claim, str)
+        and isinstance(role, str)
+        and role in allowed_roles
+        for claim, role in mapping.items()
+    ):
+        raise unavailable("B6 role mapping")
+
+    role = mapping.get(role_claim.strip())
+    if not isinstance(role, str) or role not in allowed_roles:
+        raise HTTPException(403, "Role not authorized")
+    return role
 
 
 def api_authorized() -> bool:
