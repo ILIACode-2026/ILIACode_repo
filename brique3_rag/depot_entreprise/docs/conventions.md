@@ -232,7 +232,7 @@ Les 6 statuts officiels (`STATUTS_VALIDES` dans `tickets/cloture.py`) sont : `no
 
 ## 28. Runbook 11 — Détection d'un faux secret collé dans un ticket
 
-**Module concerné :** brique1_nlp/hygiene.py (`masquer_secrets`) — module externe au dépôt `depot_entreprise/`
+**Module concerné :** brique5_sec_eval/hygiene.py (`masquer_secrets`) — module externe au dépôt `depot_entreprise/`
 
 1. Ne jamais retransmettre le log brut par email ou messagerie.
 2. Passer le texte dans `masquer_secrets` afin de remplacer tout motif secret par `[SECRET_MASQUE]`.

@@ -18,8 +18,13 @@ def _get_index() -> HybridSearchIndex:
     return HybridSearchIndex(_INDEX_DIR, _ACL_PATH)
 
 
-def search_rag(question: str, role: str, top_k: int = 3) -> dict:
-    """Return authorized passages using the persisted ChromaDB/BM25 RRF index."""
+def search_rag(
+    question: str,
+    role: str,
+    top_k: int = 3,
+    use_reranker: bool = False,
+) -> dict:
+    """Return authorized passages using RRF, reranked only on request (slower)."""
     if not isinstance(question, str) or not question.strip():
         raise ValueError("question must be a non-empty string")
     if not isinstance(role, str) or not role:
@@ -28,7 +33,12 @@ def search_rag(question: str, role: str, top_k: int = 3) -> dict:
         raise ValueError("top_k must be a positive integer")
 
     index = _get_index()
-    results = index.search(question, role, top_k=top_k)
+    results = index.search(
+        question,
+        role,
+        top_k=top_k,
+        use_reranker=use_reranker,
+    )
     passages = []
     for result in results:
         chunk = result.chunk

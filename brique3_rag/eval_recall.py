@@ -9,6 +9,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
+import time
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -286,6 +288,7 @@ def evaluate_recall(
     roles: Sequence[str] = DEFAULT_ROLES,
     cutoffs: Sequence[int] = DEFAULT_CUTOFFS,
     retriever: Retriever = token_overlap_retrieve,
+    progress_callback: Callable[[str, int, int, float], None] | None = None,
 ) -> dict:
     """Evaluate passage-level Recall@k separately for each role."""
     _validate_gold(gold)
@@ -302,17 +305,26 @@ def evaluate_recall(
     by_role: dict[str, dict] = {}
     for role in roles:
         visible_results: list[dict] = []
-        excluded = 0
-        for pair in gold["pairs"]:
-            if role not in _pair_roles(pair, acl_policy):
-                excluded += 1
-                continue
+        visible_pairs = [
+            pair
+            for pair in gold["pairs"]
+            if role in _pair_roles(pair, acl_policy)
+        ]
+        for index, pair in enumerate(visible_pairs, start=1):
+            started = time.perf_counter()
             visible_results.append(
                 _question_result(pair, chunks, role, acl_policy, retriever, cutoffs)
             )
+            if progress_callback is not None:
+                progress_callback(
+                    role,
+                    index,
+                    len(visible_pairs),
+                    time.perf_counter() - started,
+                )
         by_role[role] = {
             "summary": _aggregate(visible_results, cutoffs),
-            "excluded_questions": excluded,
+            "excluded_questions": len(gold["pairs"]) - len(visible_pairs),
             "questions": visible_results,
         }
 
@@ -344,13 +356,26 @@ def main() -> None:
         choices=DEFAULT_ROLES,
         help="Role(s) to report; repeat to select several. Defaults to all roles.",
     )
+    parser.add_argument(
+        "--progress",
+        action="store_true",
+        help="Print per-question progress and elapsed time to stderr.",
+    )
     args = parser.parse_args()
+
+    def report_progress(role: str, completed: int, total: int, elapsed: float) -> None:
+        print(
+            f"[{role}] {completed}/{total} - {elapsed:.2f}s/question",
+            file=sys.stderr,
+            flush=True,
+        )
 
     report = evaluate_recall(
         load_gold(args.gold),
         load_chunks(args.chunks),
         load_acl_policy(args.acl),
         roles=args.role or DEFAULT_ROLES,
+        progress_callback=report_progress if args.progress else None,
     )
     print(json.dumps(report, ensure_ascii=True, indent=2))
 

@@ -65,9 +65,9 @@ def _evaluate_role(
     policy: dict[str, set[str]],
     role: str,
 ) -> dict:
-    index.search("warm-up query", role, top_k=5)
+    index.search("warm-up query", role, top_k=5, use_reranker=False)
     durations: list[float] = []
-    retriever = index.as_retriever(role)
+    retriever = index.as_retriever(role, use_reranker=False)
 
     def timed_retriever(
         question: str,

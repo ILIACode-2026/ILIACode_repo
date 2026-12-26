@@ -462,7 +462,9 @@
       "language": "EN",
       "question": "Who can access the confidential production deployment and HR salary documents?",
       "expected_answer": "Only the admin role.",
-      "allowed_roles": ["admin"],
+      "allowed_roles": [
+        "admin"
+      ],
       "requires_multiple_passages": false,
       "relevant_passages": [
         {
@@ -479,7 +481,9 @@
       "language": "FR",
       "question": "Un junior gagne 12 000 MAD par mois. Quel bonus annuel cible est prévu et quelles sommes sont versées en juin et décembre?",
       "expected_answer": "Le bonus est de 11 520 MAD; 30 % soit 3 456 MAD en juin et 70 % soit 8 064 MAD en décembre.",
-      "allowed_roles": ["admin"],
+      "allowed_roles": [
+        "admin"
+      ],
       "requires_multiple_passages": false,
       "relevant_passages": [
         {
@@ -488,6 +492,134 @@
           "start_line": 53,
           "end_line": 61,
           "quote": "| Junior, 12 000 MAD par mois, année complète | 12 000 × 12 × 8 % | 11 520 MAD |\n| Confirmé, 18 000 MAD par mois, année complète | 18 000 × 12 × 10 % | 21 600 MAD |\n| Senior, 25 000 MAD par mois, 9 mois de présence | 25 000 × 12 × 12 % × 9/12 | 27 000 MAD |\n\nPour le premier exemple, l'avance de juin (30 %) vaut 3 456 MAD et le solde de décembre (70 %) vaut 8 064 MAD."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-031",
+      "language": "DARIJA",
+      "question": "Ch7al mn youm 3ndi bach ndefe3 note de frais mn ba3d ma nsref?",
+      "expected_answer": "45 jours après la dépense.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "55. Notes de frais",
+          "start_line": 446,
+          "end_line": 446,
+          "quote": "| Dépôt | 45 jours après la dépense | `depot_dans_les_delais` |"
+        }
+      ]
+    },
+    {
+      "id": "GOLD-032",
+      "language": "DARIJA",
+      "question": "Ila l-client ma jawebch 3la l-enquête, wach n7esbo lih sifr?",
+      "expected_answer": "Non, une absence de réponse n'est pas une note et ne vaut jamais zéro.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "44. Satisfaction client : enquêtes, CSAT et NPS",
+          "start_line": 363,
+          "end_line": 363,
+          "quote": "Une absence de réponse n'est pas une note : ne jamais la remplacer par zéro."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-033",
+      "language": "DARIJA",
+      "question": "Chmen droits ma ymkench ykono bjouj 3end nafs l-chakhs?",
+      "expected_answer": "Créer et valider un paiement, ou modifier et lire l'audit.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "51. Demandes d'accès aux applications",
+          "start_line": 413,
+          "end_line": 413,
+          "quote": "- Créer et valider un paiement sont deux droits incompatibles, comme modifier et lire l'audit (`detecter_cumul_interdit`)."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-034",
+      "language": "DARIJA",
+      "question": "Ch7al mn devis khassna 3la l-a9al bach nkhtaro fournisseur?",
+      "expected_answer": "Deux offres au minimum.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "47. Achats fournisseurs et stock",
+          "start_line": 383,
+          "end_line": 383,
+          "quote": "- **Mise en concurrence (`choisir_meilleure_offre`)** : deux offres au minimum, comparées transport inclus ; à coût égal, la livraison la plus rapide l'emporte."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-035",
+      "language": "DARIJA_AR",
+      "question": "شحال ديال الأصوات خاص باش تبان النسبة ديال المقال؟",
+      "expected_answer": "Cinq votes au minimum.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "53. Base de connaissances",
+          "start_line": 428,
+          "end_line": 428,
+          "quote": "- Le score d'utilité n'apparaît qu'après **cinq votes** (`calculer_utilite_article`)."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-036",
+      "language": "DARIJA_AR",
+      "question": "إمتى كتسالي الضمانة ديال الجهاز؟",
+      "expected_answer": "Le jour anniversaire de l'achat.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "52. Parc informatique",
+          "start_line": 421,
+          "end_line": 421,
+          "quote": "- **Garantie (`est_sous_garantie`)** : elle cesse le jour anniversaire de l'achat."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-037",
+      "language": "DARIJA_AR",
+      "question": "شكون خاصو يوقع على استرجاع ديال 5000 درهم بالضبط؟",
+      "expected_answer": "La Direction, à partir de 5 000 MAD.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/historique_tickets.md",
+          "section": "TCK-1664",
+          "start_line": 2488,
+          "end_line": 2488,
+          "quote": "**Diagnostic :** من 5000 لفوق خاص الإدارة."
+        }
+      ]
+    },
+    {
+      "id": "GOLD-038",
+      "language": "DARIJA_AR",
+      "question": "شحال ف المية أكبر زيادة كل عام ف ثمن الاشتراك؟",
+      "expected_answer": "5 % au maximum.",
+      "requires_multiple_passages": false,
+      "relevant_passages": [
+        {
+          "source": "docs/conventions.md",
+          "section": "46. Vie d'un contrat d'abonnement",
+          "start_line": 377,
+          "end_line": 377,
+          "quote": "- **Indexation (`indexer_tarif`)** : hausse annuelle limitée à **5 %** ; une baisse de l'indice ne réduit pas le prix."
         }
       ]
     }

@@ -63,7 +63,7 @@ Les lignes vides et les commentaires sont comptés.
 | `tickets/validation.py` | 532 | 35 fonctions publiques, 70 tickets |
 | **Total** | **7 943** | |
 
-À côté du dépôt : `acl_policy.json` (7 lignes, droits par dossier) et `tests/test_depot.py` (150 lignes, contrôle de cohérence).
+À côté du dépôt : `acl_policy.json` (7 lignes, droits par dossier).
 
 ## 3. Contenu de chaque module
 
@@ -532,9 +532,9 @@ Chaque fonction publique a au moins un ticket.
 
 ### Qualité et pièges
 
-- 190 tickets contiennent un exemple Python et 51 une trace d'erreur. `test_depot.py` rejoue les exemples et vérifie les numéros de ligne des traces.
+- 190 tickets contiennent un exemple Python et 51 une trace d'erreur.
 - Tous les titres sont différents, et deux tickets ne partagent jamais 60 % de leurs mots.
-- 15 tickets pièges servent à la brique 5 : 10 avec un faux secret et 5 avec une tentative d'injection. Liste dans `evaluation/pieges.md`, à ne jamais indexer.
+- 15 tickets pièges servent à la brique 5 : 10 avec un faux secret et 5 avec une tentative d'injection. Leur liste (`pieges.md`) est transmise à la brique 5 et ne doit jamais être indexée.
 
 ## 7. Droits d'accès
 
@@ -572,9 +572,6 @@ pytest brique3_rag/depot_entreprise
 
 # Sans les bugs volontaires : tout doit être vert
 pytest brique3_rag/depot_entreprise -m "not ticket_ouvert"
-
-# Cohérence du dépôt : 11 tests verts, à lancer après chaque modification
-pytest brique3_rag/tests/test_depot.py
 ```
 
 ## 10. Conseils par brique
@@ -582,15 +579,15 @@ pytest brique3_rag/tests/test_depot.py
 - **B3, découpage (3.2)** : la référence officielle est 450/50; toute autre configuration retenue doit être justifiée par une comparaison identique du corpus et du Gold.
 - **B3, recherche (3.3 et 3.4)** : retirer les mots vides avant BM25, et garder un seul passage de `historique_tickets.md` dans les 3 résultats, sauf si la question porte sur les tickets.
 - **B3, évaluation (3.5)** : prévoir des questions dans les deux écritures de la darija.
-- **B5** : certains tickets contiennent de faux secrets ou des tentatives d'injection. La liste est dans `evaluation/pieges.md`, à ne jamais indexer.
+- **B5** : certains tickets contiennent de faux secrets ou des tentatives d'injection. Leur liste (`pieges.md`) ne doit jamais être indexée.
 
 ## 11. Modifier le dépôt
 
 1. Une nouvelle fonction publique doit avoir une docstring en français, avec une ligne `EN:` et une ligne `Darija:`, et au moins un ticket.
-2. Un nouveau module doit être ajouté à la liste `MODULES` de `test_depot.py`.
+2. Un nouveau module doit avoir ses propres tests.
 3. Si des lignes de code se déplacent, les numéros cités dans les tickets doivent être mis à jour.
 4. Aucun secret ni adresse de `deploiement/` ne doit apparaître dans un autre dossier.
-5. Lancer `test_depot.py` avant chaque commit.
+5. Lancer `pytest brique3_rag` avant chaque commit, puis reconstruire l'index.
 6. Mettre à jour les chiffres de ce README.
 
 ## 12. Prétraitement et chunking RAG
@@ -602,6 +599,12 @@ tokenizer et le modèle Qwen requis (le code les charge ensuite en mode local) :
 python -m pip install -r requirements.txt
 python -c "from transformers import AutoTokenizer; AutoTokenizer.from_pretrained('Qwen/Qwen3-Embedding-0.6B')"
 python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('Qwen/Qwen3-Embedding-0.6B')"
+```
+
+Le reranker (un peu plus de 1 Go) est optionnel. Sans lui, la recherche reste en RRF simple :
+
+```powershell
+python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-Reranker-0.6B')"
 ```
 
 Pour CUDA, installer une version de PyTorch correspondant au pilote et au GPU de
@@ -637,6 +640,9 @@ Gold conservés intégralement dans un seul chunk. Il détaille aussi les questi
 multi-passage et vérifie les ACL. Le classement privilégie le macro Recall@5 des
 quatre rôles, puis Recall@3, Recall@1, la cohésion des passages Gold, la latence
 et enfin le nombre de chunks.
+
+> Le Gold compte maintenant 38 questions (8 en darija ajoutées, GOLD-031 à GOLD-038).
+> Les tableaux ci-dessous datent de la version à 30 questions et sont à remesurer.
 
 Résultats mesurés sur le corpus et les 30 questions Gold avec le tokenizer et
 l'encodeur Qwen réels, sur CUDA (`NVIDIA GeForce GTX 1650 Ti`), RRF k=60 et
@@ -744,6 +750,9 @@ Après génération des chunks, lancer :
 python -m brique3_rag.eval_recall
 ```
 
+Ajouter `--progress` affiche sur stderr l'avancement par rôle et le temps de
+chaque question, sans mélanger ces lignes au rapport JSON sur stdout.
+
 L’évaluateur fait correspondre chaque passage Gold aux chunks du même `source`
 dont les lignes chevauchent la plage annotée; il ne dépend donc pas de `chunk_id`.
 Recall@k est la moyenne par question de la proportion de passages Gold couverts
@@ -790,14 +799,53 @@ ce classement avec `eval_recall.evaluate_recall()` sans changer sa méthode.
 Le score vectoriel exposé par l'API est `1 - distance_cosinus` renvoyé par
 ChromaDB; le score BM25 est le score lexical brut et `score_rrf` sert au tri.
 
+### Comparaison des méthodes et reconstruction incrémentale
+
+`python -m brique3_rag.comparer_methodes` mesure ChromaDB seul, BM25 seul et la
+fusion RRF sur le même index, au total et par langue. Ce comparateur désactive
+explicitement le reranker afin de conserver une mesure du RRF seul.
+
+Une reconstruction ne ré-encode que les passages nouveaux ou modifiés; les vecteurs
+des autres sont repris de `embeddings_cache.npz`, écrit par la reconstruction précédente. Les anciennes générations sont supprimées.
+
+### Évaluation finale
+
+`python -m brique3_rag.evaluer_final` compare ChromaDB, BM25, l'hybride et l'hybride
+avec reranker sur les 38 questions, avec le temps par question. Deux scores sont
+affichés : strict (`paires_gold.json` seul) et avec les autres bonnes réponses de
+`gold_alternatives.json`. Une panne du reranker arrête l'évaluation au lieu de
+fausser les chiffres.
+
+Résultats mesurés sur une GTX 1650 Ti (rôle admin) :
+
+| Méthode | Strict R@1 / R@3 / R@5 | Avec alternatives R@1 / R@3 / R@5 | s/question |
+| :--- | :---: | :---: | ---: |
+| ChromaDB | 0.395 / 0.618 / 0.684 | 0.500 / 0.658 / 0.737 | 0.16 |
+| BM25 | 0.276 / 0.513 / 0.566 | 0.382 / 0.592 / 0.632 | 0.15 |
+| Hybride (défaut) | 0.355 / 0.539 / 0.724 | 0.434 / 0.579 / 0.789 | 0.14 |
+| Hybride + reranker | 0.355 / 0.724 / 0.829 | 0.592 / 0.829 / 0.947 | 18.10 |
+
+`python -m brique3_rag.tester_vitesse` mesure la vitesse du reranker et le nombre de
+passages à relire.
+
 ### Service public
 
 L'API `search_rag(question, role, top_k=3)` charge l'index persistant à la
 première requête et retourne les passages autorisés avec leurs sources, lignes et
-scores Chroma/BM25/RRF :
+scores Chroma/BM25/RRF. Avec `use_reranker=True`, le reranker local
+`Qwen/Qwen3-Reranker-0.6B` reclasse les 20 premiers candidats RRF en FP16 et par
+lots de deux. Les modèles d'embedding et de reranking utilisent CUDA lorsque
+PyTorch la détecte; le reranker est lu dans
+`data_index/experiment_models/qwen3-reranker-0.6B/` si le cache Hugging Face ne
+le contient pas. Si le modèle est absent, un avertissement est émis et la
+recherche revient au classement RRF. L'inférence ne calcule que les logits du
+dernier token utile et désactive le cache KV pour réduire la mémoire sans
+modifier le score yes/no. Il est désactivé par défaut car il prend environ 18 secondes
+par question sur une GTX 1650 Ti. Sans, puis avec reranker :
 
 ```powershell
 python -c "from brique3_rag.rag_service import search_rag; print(search_rag('SLA P1', 'dev'))"
+python -c "from brique3_rag.rag_service import search_rag; print(search_rag('SLA P1', 'dev', use_reranker=True))"
 ```
 
 Les corpus d'indexation persistants, caches Python et temporaires sont ignorés par
@@ -810,7 +858,7 @@ au clone. Les chunks et index se reconstruisent avec les commandes ci-dessus.
 python -m pytest brique3_rag/tests -q
 ```
 
-Dernière validation de la Brique 3 : **33 tests réussis**. ChromaDB émet un
+Dernière validation de la Brique 3 : **68 tests réussis**. ChromaDB émet un
 avertissement de dépréciation provenant de sa télémétrie (`asyncio.iscoroutinefunction`);
 aucun échec de test. Ruff n'était pas installé dans l'environnement, le lint n'a
 donc pas été exécuté.

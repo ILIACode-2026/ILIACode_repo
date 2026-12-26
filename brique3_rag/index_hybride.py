@@ -7,6 +7,8 @@ import hashlib
 import json
 import math
 import re
+import warnings
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Protocol, Sequence
@@ -52,6 +54,20 @@ class Embedder(Protocol):
 
     def encode(self, texts: Sequence[str]) -> Sequence[Sequence[float]]:
         ...
+
+
+class Reranker(Protocol):
+    def score(self, query: str, passages: Sequence[str]) -> Sequence[float]:
+        ...
+
+
+RERANKER_MODEL_ID = "Qwen/Qwen3-Reranker-0.6B"
+DEFAULT_RERANKER_MODEL_PATH = (
+    Path(__file__).resolve().parent
+    / "data_index"
+    / "experiment_models"
+    / "qwen3-reranker-0.6B"
+)
 
 
 def _select_embedding_device() -> tuple[str, str]:
@@ -103,6 +119,122 @@ class Qwen3Embedder:
             batch_size=4 if self.device.startswith("cuda") else 32,
         )
         return vectors.tolist()
+
+
+class Qwen3Reranker:
+    """Score passages with Qwen's documented yes/no chat-template format."""
+
+    batch_size = 2
+
+    def __init__(
+        self,
+        model_id: str = RERANKER_MODEL_ID,
+        device: str | None = None,
+    ) -> None:
+        import torch
+        from transformers import AutoModelForCausalLM, AutoTokenizer
+
+        if device is None:
+            device, _ = _select_embedding_device()
+        self._tokenizer = AutoTokenizer.from_pretrained(
+            model_id,
+            local_files_only=True,
+            padding_side="left",
+            trust_remote_code=False,
+        )
+        self._model = AutoModelForCausalLM.from_pretrained(
+            model_id,
+            local_files_only=True,
+            trust_remote_code=False,
+            dtype=torch.float16,
+        ).to(device).eval()
+        self._device = device
+        self._max_length = 8192
+        prefix = (
+            "<|im_start|>system\n"
+            "Judge whether the Document meets the requirements based on the Query "
+            "and the Instruct provided. Note that the answer can only be \"yes\" "
+            "or \"no\".<|im_end|>\n<|im_start|>user\n"
+        )
+        suffix = (
+            "<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n"
+        )
+        self._prefix_tokens = self._tokenizer.encode(
+            prefix,
+            add_special_tokens=False,
+        )
+        self._suffix_tokens = self._tokenizer.encode(
+            suffix,
+            add_special_tokens=False,
+        )
+        self._true_token_id = self._tokenizer.convert_tokens_to_ids("yes")
+        self._false_token_id = self._tokenizer.convert_tokens_to_ids("no")
+        self._instruction = (
+            "Given a web search query, retrieve relevant passages that answer the query"
+        )
+
+    def score(self, query: str, passages: Sequence[str]) -> Sequence[float]:
+        import torch
+
+        scores: list[float] = []
+        token_limit = (
+            self._max_length
+            - len(self._prefix_tokens)
+            - len(self._suffix_tokens)
+        )
+        batch_size = self.batch_size
+        for offset in range(0, len(passages), batch_size):
+            pairs = [
+                (
+                    f"<Instruct>: {self._instruction}\n"
+                    f"<Query>: {query}\n"
+                    f"<Document>: {passage}"
+                )
+                for passage in passages[offset:offset + batch_size]
+            ]
+            tokenized = self._tokenizer(
+                pairs,
+                padding=False,
+                truncation="longest_first",
+                return_attention_mask=False,
+                max_length=token_limit,
+            )
+            features = [
+                {
+                    "input_ids": (
+                        self._prefix_tokens
+                        + input_ids
+                        + self._suffix_tokens
+                    )
+                }
+                for input_ids in tokenized["input_ids"]
+            ]
+            inputs = self._tokenizer.pad(
+                features,
+                padding=True,
+                return_tensors="pt",
+            )
+            inputs = {
+                key: value.to(self._device)
+                for key, value in inputs.items()
+            }
+            with torch.inference_mode():
+                logits = self._model(
+                    **inputs,
+                    use_cache=False,
+                    logits_to_keep=1,
+                ).logits[:, -1, :]
+                yes_no_logits = torch.stack(
+                    (
+                        logits[:, self._false_token_id],
+                        logits[:, self._true_token_id],
+                    ),
+                    dim=1,
+                )
+                scores.extend(
+                    torch.softmax(yes_no_logits, dim=1)[:, 1].tolist()
+                )
+        return scores
 
 
 @dataclass(frozen=True)
@@ -252,6 +384,8 @@ class HybridSearchIndex:
         embedder: Embedder | None = None,
         rrf_k: int = 60,
         candidate_k: int = 50,
+        reranker: Reranker | None = None,
+        reranker_model_id: str = RERANKER_MODEL_ID,
     ) -> None:
         if rrf_k < 1 or candidate_k < 1:
             raise ValueError("rrf_k and candidate_k must be positive")
@@ -263,6 +397,9 @@ class HybridSearchIndex:
         self._embedder = embedder
         self.rrf_k = rrf_k
         self.candidate_k = candidate_k
+        self._reranker = reranker
+        self._reranker_model_id = reranker_model_id
+        self._reranker_checked = reranker is not None
         self.manifest_path = self.persist_directory / "index_manifest.json"
         self._manifest: dict | None = None
         self._role_data: dict[str, dict] = {}
@@ -345,11 +482,8 @@ class HybridSearchIndex:
                 self.load()
                 return self._manifest
 
-        embeddings = _validate_embeddings(
-            [chunk["text"] for chunk in chunks],
-            self._get_embedder(),
-        )
         client = self._client()
+        embeddings = self._embed_incrementally([chunk["text"] for chunk in chunks])
         role_collections: dict[str, str] = {}
         role_data: dict[str, dict] = {}
 
@@ -415,6 +549,7 @@ class HybridSearchIndex:
             "candidate_k": self.candidate_k,
         }
         _write_json_atomic(self.manifest_path, manifest)
+        self._remove_old_generations(manifest)
         self._manifest = manifest
         self._role_data = role_data
         self._bm25_indexes = {
@@ -423,6 +558,98 @@ class HybridSearchIndex:
             if any(payload["tokens"])
         }
         return manifest
+
+    @property
+    def _vector_cache_path(self) -> Path:
+        return self.persist_directory / "embeddings_cache.npz"
+
+    def _embed_incrementally(self, texts: Sequence[str]) -> list[list[float]]:
+        """Encode only texts absent from the vector cache written by the previous build."""
+        import numpy as np
+
+        keys = [hashlib.sha256(text.encode("utf-8")).hexdigest() for text in texts]
+        known: dict[str, list[float]] = {}
+        if self._vector_cache_path.is_file():
+            try:
+                with np.load(self._vector_cache_path, allow_pickle=False) as cache:
+                    if str(cache["model_id"]) == self.model_id:
+                        known = dict(zip(cache["keys"].tolist(), cache["vectors"].tolist()))
+            except (OSError, ValueError, KeyError, zipfile.BadZipFile):
+                known = {}
+        missing = {key: text for key, text in zip(keys, texts) if key not in known}
+        if missing:
+            encoded = _validate_embeddings(list(missing.values()), self._get_embedder())
+            known.update(zip(missing, encoded))
+        vectors = [known[key] for key in keys]
+        if len({len(vector) for vector in vectors}) > 1:
+            raise ValueError("embedding dimensions are inconsistent")
+        self.persist_directory.mkdir(parents=True, exist_ok=True)
+        temporary = self._vector_cache_path.with_suffix(".tmp.npz")
+        np.savez(
+            temporary,
+            model_id=np.array(self.model_id),
+            keys=np.array(keys),
+            vectors=np.array(vectors, dtype=np.float32),
+        )
+        temporary.replace(self._vector_cache_path)
+        return vectors
+
+    def _get_reranker(self) -> Reranker | None:
+        if self._reranker_checked:
+            return self._reranker
+        self._reranker_checked = True
+        model_id = self._reranker_model_id
+        model_path = Path(model_id)
+        if model_path.is_dir():
+            cached = (model_path / "config.json").is_file()
+        elif (
+            model_id == RERANKER_MODEL_ID
+            and (DEFAULT_RERANKER_MODEL_PATH / "config.json").is_file()
+        ):
+            model_id = str(DEFAULT_RERANKER_MODEL_PATH)
+            cached = True
+        else:
+            from huggingface_hub import try_to_load_from_cache
+
+            cached_path = try_to_load_from_cache(
+                model_id,
+                filename="config.json",
+            )
+            cached = isinstance(cached_path, str) and Path(cached_path).is_file()
+        if not cached:
+            warnings.warn(
+                f"{model_id} is not cached locally; using RRF ranking.",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+            return None
+        device, _ = _select_embedding_device()
+        try:
+            self._reranker = Qwen3Reranker(model_id, device=device)
+        except (ImportError, OSError, RuntimeError) as exc:
+            self._warn_rrf_fallback(exc)
+        return self._reranker
+
+    @staticmethod
+    def _warn_rrf_fallback(error: Exception) -> None:
+        """Signal a reranker failure (e.g. CUDA out of memory) and keep RRF ranking."""
+        warnings.warn(
+            f"reranker unavailable ({type(error).__name__}); using RRF ranking.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
+    def _remove_old_generations(self, manifest: dict) -> None:
+        """Delete collections and BM25 files that the current manifest no longer uses."""
+        client = self._client()
+        current = set(manifest["collections"].values())
+        for collection in client.list_collections():
+            if collection.name.startswith("ilia_") and collection.name not in current:
+                client.delete_collection(collection.name)
+        files = {record["path"] for record in manifest["bm25_files"].values()}
+        for path in self.persist_directory.glob("bm25_*.json"):
+            if path.name not in files:
+                path.unlink()
 
     @staticmethod
     def _chroma_metadata(chunk: dict) -> dict:
@@ -525,7 +752,13 @@ class HybridSearchIndex:
         if self._manifest is None:
             self.load()
 
-    def search(self, query: str, role: str, top_k: int = 5) -> list[SearchResult]:
+    def search(
+        self,
+        query: str,
+        role: str,
+        top_k: int = 5,
+        use_reranker: bool = True,
+    ) -> list[SearchResult]:
         """Search only the persistent collection and BM25 corpus for the given role."""
         if not isinstance(query, str) or not query.strip():
             raise ValueError("query must be a non-empty string")
@@ -620,10 +853,37 @@ class HybridSearchIndex:
                 vector_score=vector_score_by_id.get(chunk_id),
                 bm25_score=bm25_score_by_id.get(chunk_id),
             )
-        return sorted(
+        ranked = sorted(
             result_by_id.values(),
             key=lambda result: (-result.rrf_score, result.chunk["chunk_id"]),
-        )[:top_k]
+        )
+        if use_reranker and ranked:
+            reranker = self._get_reranker()
+            if reranker is not None:
+                rerank_count = min(20, len(ranked))
+                candidates = ranked[:rerank_count]
+                try:
+                    scores = reranker.score(
+                        query,
+                        [result.chunk["text"] for result in candidates],
+                    )
+                except RuntimeError as exc:
+                    self._warn_rrf_fallback(exc)
+                    return ranked[:top_k]
+                if len(scores) != rerank_count:
+                    raise ValueError("reranker returned an unexpected number of scores")
+                normalized_scores = [float(score) for score in scores]
+                if any(not math.isfinite(score) for score in normalized_scores):
+                    raise ValueError("reranker returned a non-finite score")
+                candidates = [
+                    result
+                    for _, result in sorted(
+                        zip(normalized_scores, candidates),
+                        key=lambda item: (-item[0], -item[1].rrf_score),
+                    )
+                ]
+                ranked = candidates + ranked[rerank_count:]
+        return ranked[:top_k]
 
     def filtered_chunk_count(self, role: str) -> int:
         """Count indexed chunks excluded from a role's ACL-partitioned corpus."""
@@ -640,11 +900,20 @@ class HybridSearchIndex:
         }
         return len(all_chunk_ids - visible_ids)
 
-    def as_retriever(self, role: str) -> Callable[[str, Sequence[dict], int], list[dict]]:
+    def as_retriever(
+        self,
+        role: str,
+        use_reranker: bool = True,
+    ) -> Callable[[str, Sequence[dict], int], list[dict]]:
         """Adapt this index to eval_recall's role-filtered retriever protocol."""
         def retrieve(question: str, candidates: Sequence[dict], limit: int) -> list[dict]:
             allowed_signatures = {_chunk_signature(chunk) for chunk in candidates}
-            results = self.search(question, role, top_k=limit)
+            results = self.search(
+                question,
+                role,
+                top_k=limit,
+                use_reranker=use_reranker,
+            )
             return [
                 result.chunk
                 for result in results

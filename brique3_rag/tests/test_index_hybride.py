@@ -6,7 +6,12 @@ from unittest.mock import Mock
 
 import pytest
 
-from brique3_rag.index_hybride import HybridSearchIndex, Qwen3Embedder
+import brique3_rag.index_hybride as index_hybride
+from brique3_rag.index_hybride import (
+    HybridSearchIndex,
+    Qwen3Embedder,
+    Qwen3Reranker,
+)
 from brique3_rag.eval_recall import tokenize
 
 
@@ -71,6 +76,7 @@ def make_index(tmp_path, acl_path):
         acl_path,
         embedder=StubEmbedder(),
         candidate_k=10,
+        reranker_model_id="missing/test-reranker",
     )
 
 
@@ -160,6 +166,94 @@ def test_qwen_embedder_uses_cuda_for_model_loading_and_encoding(monkeypatch):
     assert calls == {"load_device": "cuda", "encode_device": "cuda:0"}
 
 
+def test_qwen_reranker_selects_cuda_by_default(monkeypatch):
+    calls = {}
+
+    class FakeTokenizer:
+        @classmethod
+        def from_pretrained(cls, model_id, **kwargs):
+            return cls()
+
+        def encode(self, text, **kwargs):
+            return []
+
+        def convert_tokens_to_ids(self, token):
+            return token
+
+    class FakeModel:
+        def to(self, device):
+            calls["device"] = device
+            return self
+
+        def eval(self):
+            return self
+
+    class FakeModelLoader:
+        @classmethod
+        def from_pretrained(cls, model_id, **kwargs):
+            calls["dtype"] = kwargs["dtype"]
+            return FakeModel()
+
+    torch_module = ModuleType("torch")
+    torch_module.float16 = object()
+    transformers_module = ModuleType("transformers")
+    transformers_module.AutoTokenizer = FakeTokenizer
+    transformers_module.AutoModelForCausalLM = FakeModelLoader
+    monkeypatch.setitem(sys.modules, "torch", torch_module)
+    monkeypatch.setitem(sys.modules, "transformers", transformers_module)
+    monkeypatch.setattr(
+        index_hybride,
+        "_select_embedding_device",
+        lambda: ("cuda", "Test NVIDIA GPU"),
+    )
+
+    Qwen3Reranker("test-model")
+
+    assert calls == {"device": "cuda", "dtype": torch_module.float16}
+
+
+def test_qwen_reranker_requests_only_final_token_logits():
+    torch = pytest.importorskip("torch")
+
+    class FakeTokenizer:
+        def __call__(self, pairs, **kwargs):
+            return {"input_ids": [[3] for _ in pairs]}
+
+        def pad(self, features, **kwargs):
+            return {
+                "input_ids": torch.tensor([
+                    feature["input_ids"] for feature in features
+                ])
+            }
+
+    class FakeModel:
+        def __init__(self):
+            self.calls = []
+
+        def __call__(self, **kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(
+                logits=torch.tensor([[[0.0, 2.0, 1.0]] for _ in kwargs["input_ids"]])
+            )
+
+    reranker = object.__new__(Qwen3Reranker)
+    reranker._tokenizer = FakeTokenizer()
+    reranker._model = FakeModel()
+    reranker._device = "cpu"
+    reranker._max_length = 16
+    reranker._prefix_tokens = [1]
+    reranker._suffix_tokens = [2]
+    reranker._true_token_id = 1
+    reranker._false_token_id = 2
+    reranker._instruction = "test instruction"
+
+    scores = reranker.score("query", ["passage"])
+
+    assert scores == pytest.approx([0.7311], abs=0.0001)
+    assert reranker._model.calls[0]["use_cache"] is False
+    assert reranker._model.calls[0]["logits_to_keep"] == 1
+
+
 def test_hybrid_search_fuses_vector_and_bm25_rankings(tmp_path):
     chunks = [
         make_chunk(
@@ -179,7 +273,12 @@ def test_hybrid_search_fuses_vector_and_bm25_rankings(tmp_path):
     index = make_index(tmp_path, acl_path)
     index.build(chunks_path)
 
-    results = index.search("P1 SLA response time", "dev", top_k=2)
+    results = index.search(
+        "P1 SLA response time",
+        "dev",
+        top_k=2,
+        use_reranker=False,
+    )
 
     assert results[0].chunk["chunk_id"] == "sla"
     assert results[0].rrf_score > 0
@@ -187,7 +286,7 @@ def test_hybrid_search_fuses_vector_and_bm25_rankings(tmp_path):
     assert results[0].bm25_rank == 1
     cached_bm25 = index._bm25_indexes["dev"]
 
-    index.search("refund invoice", "dev", top_k=2)
+    index.search("refund invoice", "dev", top_k=2, use_reranker=False)
 
     assert index._bm25_indexes["dev"] is cached_bm25
 
@@ -208,7 +307,7 @@ def test_persisted_index_reloads_and_searches(tmp_path):
     loaded = make_index(tmp_path, acl_path)
     loaded.load()
 
-    assert loaded.search("P1 SLA", "stagiaire")[0].chunk["chunk_id"] == "sla"
+    assert loaded.search("P1 SLA", "stagiaire", use_reranker=False)[0].chunk["chunk_id"] == "sla"
 
 
 def test_persistent_chroma_client_is_reused_and_closed(tmp_path, monkeypatch):
@@ -258,11 +357,21 @@ def test_acl_is_enforced_and_chunk_acl_mismatch_is_rejected(tmp_path):
 
     assert all(
         result.chunk["source"] == "docs/help.md"
-        for result in index.search("server password", "stagiaire", top_k=5)
+        for result in index.search(
+            "server password",
+            "stagiaire",
+            top_k=5,
+            use_reranker=False,
+        )
     )
     assert len(index._role_data["stagiaire"]["chunks"]) == 1
     with pytest.raises(ValueError, match="unknown or unauthorized role"):
-        index.search("server password", "unknown", top_k=5)
+        index.search(
+            "server password",
+            "unknown",
+            top_k=5,
+            use_reranker=False,
+        )
 
     invalid = [
         make_chunk(
@@ -275,6 +384,154 @@ def test_acl_is_enforced_and_chunk_acl_mismatch_is_rejected(tmp_path):
     bad_chunks_path, _ = create_files(tmp_path, invalid)
     with pytest.raises(ValueError, match="ACL metadata does not match"):
         index.build(bad_chunks_path)
+
+
+@pytest.mark.parametrize("role", ["dev", "testeur", "stagiaire"])
+def test_reranker_receives_only_chunks_authorized_for_the_role(tmp_path, role):
+    chunks = [
+        make_chunk(
+            "public",
+            "docs/help.md",
+            "Public FAQ answer",
+            ["admin", "dev", "stagiaire", "testeur"],
+        ),
+        make_chunk(
+            "private",
+            "deploiement/prod.md",
+            "Private production secret",
+            ["admin"],
+        ),
+    ]
+    chunks_path, acl_path = create_files(tmp_path, chunks)
+
+    class RecordingReranker:
+        def __init__(self):
+            self.received = []
+
+        def score(self, query, passages):
+            self.received.extend(passages)
+            return [0.0 for _ in passages]
+
+    reranker = RecordingReranker()
+    index = HybridSearchIndex(
+        tmp_path / "index",
+        acl_path,
+        embedder=StubEmbedder(),
+        reranker=reranker,
+    )
+    index.build(chunks_path)
+
+    results = index.search("production secret", role, top_k=5)
+
+    assert reranker.received
+    assert all("Private production secret" not in text for text in reranker.received)
+    assert all(result.chunk["source"] == "docs/help.md" for result in results)
+    received_before_disabled_search = len(reranker.received)
+    assert index.search(
+        "production secret",
+        role,
+        top_k=5,
+        use_reranker=False,
+    )
+    assert len(reranker.received) == received_before_disabled_search
+
+
+def test_missing_reranker_falls_back_to_plain_rrf(tmp_path, monkeypatch):
+    chunks = [
+        make_chunk(
+            "public",
+            "docs/help.md",
+            "Public FAQ answer",
+            ["admin", "dev", "stagiaire", "testeur"],
+        )
+    ]
+    chunks_path, acl_path = create_files(tmp_path, chunks)
+    monkeypatch.setattr(
+        "huggingface_hub.try_to_load_from_cache",
+        lambda *args, **kwargs: None,
+    )
+    index = HybridSearchIndex(
+        tmp_path / "index",
+        acl_path,
+        embedder=StubEmbedder(),
+        reranker_model_id="missing-local-reranker/model",
+    )
+    index.build(chunks_path)
+
+    plain = index.search("public FAQ", "dev", top_k=1, use_reranker=False)
+    with pytest.warns(RuntimeWarning, match="using RRF ranking"):
+        fallback = index.search("public FAQ", "dev", top_k=1)
+
+    assert [result.chunk["chunk_id"] for result in fallback] == [
+        result.chunk["chunk_id"] for result in plain
+    ]
+
+
+def test_cached_reranker_uses_cuda_when_available(tmp_path, monkeypatch):
+    config_path = tmp_path / "config.json"
+    config_path.write_text("{}", encoding="utf-8")
+    acl_path = tmp_path / "acl_policy.json"
+    acl_path.write_text(json.dumps(POLICY), encoding="utf-8")
+    monkeypatch.setattr(
+        "huggingface_hub.try_to_load_from_cache",
+        lambda *args, **kwargs: str(config_path),
+    )
+    monkeypatch.setattr(
+        "brique3_rag.index_hybride._select_embedding_device",
+        lambda: ("cuda", "Test NVIDIA GPU"),
+    )
+    created = {}
+
+    class FakeReranker:
+        def __init__(self, model_id, device):
+            created.update(model_id=model_id, device=device)
+
+    monkeypatch.setattr(
+        "brique3_rag.index_hybride.Qwen3Reranker",
+        FakeReranker,
+    )
+    index = HybridSearchIndex(
+        tmp_path / "index",
+        acl_path,
+        reranker_model_id="cached/reranker",
+    )
+
+    assert isinstance(index._get_reranker(), FakeReranker)
+    assert created == {"model_id": "cached/reranker", "device": "cuda"}
+
+
+def test_default_reranker_loads_from_local_experiment_model_dir(tmp_path, monkeypatch):
+    model_path = tmp_path / "reranker"
+    model_path.mkdir()
+    (model_path / "config.json").write_text("{}", encoding="utf-8")
+    acl_path = tmp_path / "acl_policy.json"
+    acl_path.write_text(json.dumps(POLICY), encoding="utf-8")
+    monkeypatch.setattr(
+        "brique3_rag.index_hybride.DEFAULT_RERANKER_MODEL_PATH",
+        model_path,
+    )
+    monkeypatch.setattr(
+        "huggingface_hub.try_to_load_from_cache",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "brique3_rag.index_hybride._select_embedding_device",
+        lambda: ("cuda", "Test NVIDIA GPU"),
+    )
+    created = {}
+
+    class FakeReranker:
+        def __init__(self, model_id, device):
+            created.update(model_id=model_id, device=device)
+
+    monkeypatch.setattr(
+        "brique3_rag.index_hybride.Qwen3Reranker",
+        FakeReranker,
+    )
+    index = HybridSearchIndex(tmp_path / "index", acl_path)
+
+    assert isinstance(index._get_reranker(), FakeReranker)
+    assert created == {"model_id": str(model_path), "device": "cuda"}
 
 
 def test_acl_policy_change_invalidates_loaded_index(tmp_path):
@@ -377,3 +634,24 @@ def test_eval_recall_adapter_uses_hybrid_index_without_mutating_evaluator(tmp_pa
     report = index.evaluate_gold(gold, chunks, roles=["admin"])
 
     assert report["by_role"]["admin"]["summary"]["recall@1"] == 1.0
+
+
+def test_reranker_failure_falls_back_to_plain_rrf(tmp_path):
+    chunks = [
+        make_chunk("public", "docs/help.md", "Public FAQ answer", ["admin", "dev", "stagiaire", "testeur"])
+    ]
+    chunks_path, acl_path = create_files(tmp_path, chunks)
+
+    class OutOfMemoryReranker:
+        def score(self, query, passages):
+            raise RuntimeError("CUDA out of memory")
+
+    index = HybridSearchIndex(
+        tmp_path / "index", acl_path, embedder=StubEmbedder(), reranker=OutOfMemoryReranker()
+    )
+    index.build(chunks_path)
+
+    with pytest.warns(RuntimeWarning, match="using RRF ranking"):
+        results = index.search("public FAQ", "dev", top_k=1)
+
+    assert [result.chunk["chunk_id"] for result in results] == ["public"]

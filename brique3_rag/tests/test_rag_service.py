@@ -71,7 +71,12 @@ def test_public_api_obeys_acl_and_returns_shared_contract(tmp_path, monkeypatch)
     index.build(chunks_path)
     monkeypatch.setattr(rag_service, "_get_index", lambda: index)
 
-    trainee_result = rag_service.search_rag("P1 SLA response", "stagiaire")
+    trainee_result = rag_service.search_rag(
+        "P1 SLA response",
+        "stagiaire",
+        top_k=3,
+        use_reranker=False,
+    )
 
     assert set(trainee_result) == {"passages", "passages_filtres_acl"}
     assert trainee_result["passages_filtres_acl"] == 1
@@ -91,7 +96,13 @@ def test_public_api_obeys_acl_and_returns_shared_contract(tmp_path, monkeypatch)
         for passage in trainee_result["passages"]
     )
 
-    admin_result = rag_service.search_rag("private production secret", "admin")
+    admin_result = rag_service.search_rag(
+        "private production secret",
+        "admin",
+        top_k=5,
+        use_reranker=False,
+    )
+    assert len(admin_result["passages"]) <= 5
     assert any(
         passage["source"] == "deploiement/prod.md"
         for passage in admin_result["passages"]

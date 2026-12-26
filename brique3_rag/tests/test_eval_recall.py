@@ -147,3 +147,38 @@ def test_default_overlap_retriever_ranks_term_matches():
     results = token_overlap_retrieve("What is the P1 SLA deadline?", candidates, 1)
 
     assert results[0]["source"] == "docs/b.md"
+
+
+def test_progress_callback_reports_only_questions_visible_to_the_role():
+    gold = {
+        "pairs": [
+            gold_pair(
+                "admin-only",
+                "What is the private rule?",
+                [passage("deploiement/private.md", 1, 1)],
+                allowed_roles=["admin"],
+            ),
+            gold_pair(
+                "public",
+                "What is the public rule?",
+                [passage("docs/public.md", 1, 1)],
+            ),
+        ]
+    }
+    chunks = [
+        chunk("docs/public.md", 1, 1, "public rule", ["admin", "stagiaire"]),
+    ]
+    progress = []
+
+    report = evaluate_recall(
+        gold,
+        chunks,
+        POLICY,
+        roles=["stagiaire"],
+        progress_callback=lambda *event: progress.append(event),
+    )
+
+    assert len(progress) == 1
+    assert progress[0][:3] == ("stagiaire", 1, 1)
+    assert progress[0][3] >= 0
+    assert report["by_role"]["stagiaire"]["excluded_questions"] == 1

@@ -45,8 +45,8 @@ def test_gold_citations_match_real_sources_and_acl():
     )
     policy = load_acl_policy(POLICY_PATH)
 
-    assert len(gold["pairs"]) == 30
-    assert len({pair["id"] for pair in gold["pairs"]}) == 30
+    assert len(gold["pairs"]) == 38
+    assert len({pair["id"] for pair in gold["pairs"]}) == 38
 
     for pair in gold["pairs"]:
         if pair["id"] in {"GOLD-029", "GOLD-030"}:
