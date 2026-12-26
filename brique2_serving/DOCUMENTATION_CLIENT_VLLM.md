@@ -232,7 +232,7 @@ Le paramètre `tmp_path` est présent dans la signature du test mais n’est pas
 
 Le test appelle `formulaire` avec le type `inconnu` et vérifie que la fonction lève `ValueError`.
 
-### `test_demander_refus_401_sans_cle`
+### `test_demander_convertit_401_simule_en_auth_error`
 
 **But :** vérifier la conversion d’un refus HTTP en exception client.
 
@@ -339,7 +339,7 @@ Contient des lignes commentées pour terminer les processus du serveur et du tun
 | Serveur                  | Faux transport `httpx.MockTransport` | Vrai processus vLLM local, puis tunnel pour une partie des appels         |
 | But                      | Vérifier la logique du client Python | Vérifier le déploiement, l’authentification, JSON structuré, SSE et débit |
 | Dépend de GPU / réseau   | Non                                  | Oui, GPU requis; réseau nécessaire au téléchargement et au tunnel         |
-| Importe `client_vllm.py` | Oui                                  | Les cellules de validation utilisent directement `httpx`                  |
+| Importe `client_vllm.py` | Oui                                  | Oui, apr?s clonage du d?p?t                                               |
 
 Pour exécuter les tests unitaires plus tard, la commande prévue est :
 
