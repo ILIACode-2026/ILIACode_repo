@@ -3,7 +3,7 @@
     executer_outil(nom, args, role) -> dict
 
 Cles toujours presentes : "statut" ("ok", "refus" ou "erreur") et "resultat", le texte a donner au
-modele (450 tokens au plus). Selon l'outil : "sources", "succes" (lancer_tests), "diff"
+modele (moins de 400 vrais tokens). Selon l'outil : "sources", "succes" (lancer_tests), "diff"
 (proposer_correction, complet, pour le frontend).
 
 Le role vient TOUJOURS de la session de l'utilisateur, jamais du JSON ecrit par le modele.
@@ -32,7 +32,7 @@ import shared.config as _config
 RACINE = Path(__file__).resolve().parents[1]
 TEMPORAIRE = Path(__file__).resolve().parent / "temporaire"
 ROLES = ("dev", "testeur", "stagiaire", "admin")
-BUDGET = 450                  # tokens par observation (seance 6)
+BUDGET = 330                  # tokens estimes ; reste sous les 400 vrais tokens gardes par assembleur.py (4.1)
 DELAI_TESTS = 10              # secondes (guide de la brique 4)
 TAILLE_MAX = 1_000_000        # octets lus par fichier (1Mo)
 
@@ -50,7 +50,8 @@ def _brique3_en_attente():
 
 
 if _brique3_en_attente():
-    DEPOT_DIR, ACL_PATH = TEMPORAIRE / "depot_entreprise", TEMPORAIRE / "acl_policy.json"
+    # depot_brique3 : copie du depot de la brique 3, dont la branche n'est pas encore fusionnee.
+    DEPOT_DIR, ACL_PATH = TEMPORAIRE / "depot_brique3", TEMPORAIRE / "acl_policy.json"
 
 RAG_TEMPORAIRE = not hasattr(_rag, "search_rag")
 if RAG_TEMPORAIRE:
@@ -60,8 +61,9 @@ else:
 
 
 def compter_tokens(texte):
-    """Estimation prudente (3 caracteres par token). A remplacer par le tokeniseur de Qwen (etudiant 4.1)."""
-    return -(-len(texte) // 3)
+    """Estimation : Qwen compte 1 token par chiffre ; le reste, environ 1 token pour 3 caracteres."""
+    chiffres = sum(c.isdigit() for c in texte)
+    return chiffres - (-(len(texte) - chiffres) // 3)
 
 
 # --------------------------------------------------------------- les fiches

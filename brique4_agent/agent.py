@@ -1,6 +1,7 @@
 """Orchestration ReAct d'ILIACode, membre 4.2."""
 import json
 import os
+import re
 from importlib import import_module
 from inspect import signature
 
@@ -16,7 +17,7 @@ REFUS = "Je ne trouve pas dans le dépôt"
 
 def demander(messages, *, type_demande, schema_json):
     """Point de raccordement avec la brique 2, chargé au premier appel."""
-    chemin = os.getenv("ILIACODE_CLIENT_VLLM", "brique2_vllm.client_vllm")
+    chemin = os.getenv("ILIACODE_CLIENT_VLLM", "brique2_serving.client_vllm")
     client_vllm = import_module(chemin)
     # Certains clients règlent ces valeurs directement via le profil B2.
     parametres = signature(client_vllm.demander).parameters
@@ -76,6 +77,33 @@ def _sources_rag(messages, passages):
     return set()
 
 
+def _decouper_source(source):
+    """Séparer le fichier et les lignes.
+
+    "a.py:3-9" -> ("a.py", 3, 9) ; "a.py:5" -> ("a.py", 5, 5) ; "a.py" -> ("a.py", None, None)
+    """
+    trouve = re.fullmatch(r"(.+):(\d+)(?:-(\d+))?", source)
+    if not trouve:
+        return source, None, None
+    fichier, debut, fin = trouve.groups()
+    return fichier, int(debut), int(fin or debut)
+
+
+def _source_justifiee(citee, disponibles):
+    """Accepter une source si son fichier a été lu et si ses lignes sont dans celles de l'outil."""
+    fichier, debut, fin = _decouper_source(citee)
+    for disponible in disponibles:
+        fichier_lu, debut_lu, fin_lu = _decouper_source(disponible)
+        if fichier != fichier_lu:
+            continue
+        # Sans numéros de lignes, d'un côté ou de l'autre, seul le fichier est comparé.
+        if debut is None or debut_lu is None:
+            return True
+        if debut_lu <= debut <= fin <= fin_lu:
+            return True
+    return False
+
+
 def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP",
               *, passages=None, historique=None):
     """Le backend fournit le rôle et, éventuellement, les passages déjà autorisés.
@@ -130,7 +158,7 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
         if action["type"] == "reponse":
             # L'assembleur peut avoir retiré des passages pour respecter le budget.
             disponibles = set(sources) | _sources_rag(messages, passages)
-            if not set(action["sources"]).issubset(disponibles):
+            if not all(_source_justifiee(s, disponibles) for s in action["sources"]):
                 return terminer(REFUS)
             sources.extend(action["sources"])
             return terminer(action["texte"])
