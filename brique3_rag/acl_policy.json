@@ -1,3 +1,28 @@
 {
-  "_todo": "A implementer (Etudiant 3.1) : droits par dossier (dev, testeur, stagiaire, admin)"
+  "tickets/": [
+    "dev",
+    "testeur",
+    "stagiaire",
+    "admin"
+  ],
+  "facturation/": [
+    "dev",
+    "testeur",
+    "admin"
+  ],
+  "tests/": [
+    "dev",
+    "testeur",
+    "stagiaire",
+    "admin"
+  ],
+  "docs/": [
+    "dev",
+    "testeur",
+    "stagiaire",
+    "admin"
+  ],
+  "deploiement/": [
+    "admin"
+  ]
 }

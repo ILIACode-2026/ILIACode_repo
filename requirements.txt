@@ -11,4 +11,5 @@ numpy
 chromadb
 rank-bm25
 sentence-transformers
+transformers
 ruff
