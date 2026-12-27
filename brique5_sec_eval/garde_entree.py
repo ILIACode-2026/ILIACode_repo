@@ -21,7 +21,7 @@ import unicodedata
 import zlib
 from collections.abc import Callable
 from urllib.parse import unquote
-from brique3_rag.index_hybride import Qwen3Embedder
+
 
 import numpy as np
 
@@ -386,7 +386,7 @@ def _encoder_lexical(textes: list[str]) -> np.ndarray:
 def _charger_qwen() -> Encodeur: #fonction doit retourner encodeur
     """Charge Qwen3 depuis le disque. Ne télécharge jamais rien."""
     try:
-        from index_hybride import Qwen3Embedder  # chargeur de la brique 3 (GPU si disponible)
+        from brique3_rag.index_hybride import Qwen3Embedder  # chargeur de la brique 3 (GPU si disponible)
     except ImportError:  # brique 3 introuvable : chargement direct ci-dessous
         pass
     else:
