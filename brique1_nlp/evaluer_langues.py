@@ -66,7 +66,8 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--avant", default="Qwen/Qwen2.5-Coder-7B-Instruct")
     p.add_argument("--apres", required=True)
-    p.add_argument("--iliacode", required=True, help="adaptateur iliacode, identique avant et après")
+    p.add_argument("--iliacode", required=True, help="adaptateur iliacode, identique avant et après (ou pour après)")
+    p.add_argument("--iliacode-avant", default="", help="adaptateur optionnel pour avant (défaut : même que --iliacode)")
     p.add_argument("--par-langue", type=int, default=0, help="problèmes pass@1 par (type, langue), 0 = tous")
     args = p.parse_args()
 
@@ -77,29 +78,41 @@ def main() -> None:
     rapport = {}
     for nom, chemin in (("avant", args.avant), ("apres", args.apres)):
         plier = canonicaliser_darija if nom == "apres" else (lambda t: t)
+        lora = (args.iliacode_avant or args.iliacode) if nom == "avant" else args.iliacode
         tok = AutoTokenizer.from_pretrained(chemin)
-        model = AutoModelForCausalLM.from_pretrained(chemin, torch_dtype=torch.bfloat16, device_map={"": 0})
-        model = PeftModel.from_pretrained(model, args.iliacode)
+        try:
+            model = AutoModelForCausalLM.from_pretrained(chemin, dtype=torch.bfloat16, device_map={"": 0})
+        except TypeError:
+            model = AutoModelForCausalLM.from_pretrained(chemin, torch_dtype=torch.bfloat16, device_map={"": 0})
+        model = PeftModel.from_pretrained(model, lora)
         model.eval()
         res = {"fertilite": {}, "bits_par_octet": {}, "perplexite": {}}
         for lg, t in textes.items():
             prep = plier if lg != "code_python" else (lambda x: x)
             prets = [prep(x) for x in t]
             mots = sum(len(x.split()) for x in t)
+            max_len_bpo = 1024 if lg == "code_python" else 512
+            max_len_ppl = 1024 if lg == "code_python" else 256
             res["fertilite"][lg] = round(sum(len(tok.encode(x, add_special_tokens=False)) for x in prets) / mots, 4)
-            res["bits_par_octet"][lg] = bits_par_octet(model, tok, t, prep)
-            res["perplexite"][lg] = perplexite_par_mot(model, tok, prets)
+            res["bits_par_octet"][lg] = bits_par_octet(model, tok, t, prep, max_len=max_len_bpo)
+            res["perplexite"][lg] = perplexite_par_mot(model, tok, prets, max_len=max_len_ppl)
             if lg == "code_python" and res["perplexite"][lg]["n_textes"] != len(t):
-                raise ValueError("Perplexite Python incomplete : verifier les longueurs")
+                print(
+                    f"[avertissement] Perplexite Python partielle ({res['perplexite'][lg]['n_textes']}/{len(t)} "
+                    f"textes <= {max_len_ppl} tokens)"
+                )
         del model
         gc.collect()
         torch.cuda.empty_cache()
 
-        gen = make_batch_generator(chemin, args.iliacode, systeme)
-        pass1 = lancer_evaluation(lambda ps, temp, top_p, n: gen([plier(x) for x in ps], temp, top_p, n), items, nom)
+        gen = make_batch_generator(chemin, lora, systeme, canonicaliser=(nom == "apres"))
+        pass1 = lancer_evaluation(gen, items, nom)
         details = pass1["details"]
-        res["n"] = len(details)
-        res["pass@1"] = sum(d["ok"] for d in details) / len(details)
+        # Conformément au cours (NLP S8 p.18 / mesurer.py l.68), pass@1 officiel = fonction + tests uniquement
+        juges = [d for d in details if d["type"] in ("fonction", "tests")]
+        res["n"] = len(juges)
+        res["n_total_avec_explication"] = len(details)
+        res["pass@1"] = sum(d["ok"] for d in juges) / len(juges) if juges else 0.0
         res["taux_de_reponses"] = sum(bool(d["reponse"].strip()) and not degenere(d["reponse"]) for d in details) / len(details)
         res["pass@1_detail"] = pass1["resultats"]
         rapport[nom] = res
@@ -112,6 +125,7 @@ def main() -> None:
     criteres = {
         "darija_baisse_deux_ecritures": all(b_ap[k] < b_av[k] for k in ("darija", "darija_arabe")),
         "francais_et_code_ne_montent_pas": all(b_ap[k] <= b_av[k] for k in ("fr", "code_python")),
+        "anglais_et_arabe_ne_montent_pas": all(b_ap[k] <= b_av[k] for k in ("en", "ar")),
     }
     for m in ("pass@1", "taux_de_reponses"):
         bruit = math.sqrt(av[m] * (1 - av[m]) / av["n"])

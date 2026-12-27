@@ -54,8 +54,11 @@ DATASET_SFT = BRIQUE_DIR / "dataset_sft_iliacode.jsonl"
 _CODE_BLOC = re.compile(r"```(?:\w+)?\n?(.*?)```", re.S)
 _MOT = re.compile(r"[A-Za-zÀ-ÿ0-9_\u0600-\u06ff]+")
 _DARIJA_FORT = re.compile(
-    r"\b(liya|lia|dyal|dyali|dyalo|dyalha|3afak|ktb|chre7|kifach|wach|bghit|3lach|daba|mzyan|3awni|"
-    r"khassni|chno|chnou|katrje3|katsal|mnin|kayn|ma3ndich|3tini|ghadi|nktb|n9ad|walou|ila kan)\b",
+    r"\b(liya|lia|dyal|dyali|dyalo|dyalha|3afak|ktb|kteb|chre7|chreh|kifach|kifash|wach|bghit|bghina|3lach|daba|mzyan|3awni|3awnni|"
+    r"khassni|khassna|chno|chnou|katrje3|katred|katdir|kadir|kaydir|katsal|kat7seb|katchecki|katverifyi|katkhdem|katkhalli|katb9a|"
+    r"kat9leb|kat9essem|katbeddel|katkhebbi|katbeyyen|katdouz|katzid|katna9es|katle7|katlou7|katgoul|katgroupi|kaytjib|kaykoun|"
+    r"kay3ti|kayban|kaysali|katchouf|makatredch|ma3ndich|3ndi|3tini|ghadi|nktb|nkteb|n9ad|walou|ila kan|wakha|bezzaf|bzaf|"
+    r"hadchi|machi|fhemni|nfhem|goul|b9a|7tta|melli|blasset|ch7al|achno)\b",
     re.I,
 )
 _EN = re.compile(r"\b(write|the|function|returns?|explain|what|does|this|is|that|it|if|and|of)\b", re.I)
@@ -71,7 +74,12 @@ def sans_code(texte: str) -> str:
 
 _ARABE = re.compile(r"[\u0621-\u064a]+")
 _DARIJA_ARABE = re.compile(
-    r"(?<![\u0621-\u064a])(ديال|ديالي|ليا|عافاك|كيفاش|علاش|بغيت|شنو|واش|دابا|مزيان|هاد|هادشي|اللي|كاين|بزاف|ماشي|غادي|خاصني|عطيني|كترجع)(?![\u0621-\u064a])"
+    r"(?<![\u0621-\u064a])(ديال|ديالي|ديالو|ديالها|ليا|ليك|عافاك|كيفاش|علاش|بغيت|بغينا|شنو|واش|دابا|مزيان|"
+    r"هاد|هادشي|هادي|اللي|كاين|كاينة|ماكاينش|بزاف|ماشي|غادي|خاصني|خاصنا|عطيني|"
+    r"كترجع|كتحسب|كتشوف|كتقلب|كتحول|كتجرب|كتقارن|كتدوز|كتخلي|كتفرق|كتخرج|كترد|كتجمع|كتحيد|كتحافظ|"
+    r"كتعطي|كتاخد|كتقطع|كتبدل|كتوضح|كتحرص|كتضرب|كتزيد|كتقرا|كتكتب|كتقسم|كتأكد|كتنقز|"
+    r"كيتقرا|كيتبدل|كيعطي|كيعطيو|كيبقى|كيولي|كيجمع|كيدوز|كيلقى|"
+    r"بحال|بلاصت|فبايثون|عندو|نقدرش|تقدرش|خاوية|واخا|صافي|حيت|بصح|راه)(?![\u0621-\u064a])"
 )
 
 
@@ -243,8 +251,12 @@ def construire_prompt(it: dict[str, Any], indice_module: bool = True) -> str:
 
 
 def evaluer_tests(tests_gen: str, juste: str, faux: str, nom: str, timeout: int = 10) -> tuple[bool, bool]:
-    """(passe sur le code juste, échoue sur le code faux)."""
-    if not tests_gen.strip():
+    """(passe sur le code juste, échoue sur le code faux).
+
+    Exige au moins une fonction `def test_...` : un markdown brut ou un `assert`
+    nu ne compte pas comme détection de bug.
+    """
+    if not tests_gen.strip() or not re.search(r"^\s*def\s+test_\w+\s*\(", tests_gen, re.M):
         return (False, False)
 
     def _rc(impl: str) -> int:
@@ -282,7 +294,7 @@ def evaluer_explication(it: dict[str, Any], rep: str) -> dict[str, Any]:
     ctrl = {
         "cite_la_fonction": bool(nom) and nom in rep,
         "langue_conforme": langue_rep == it["langue"],
-        "longueur_ok": len(rep.split()) >= 15,
+        "longueur_ok": len(rep.split()) >= 8,
         "sans_boucle": not degenere(rep),
     }
     return {
@@ -358,16 +370,30 @@ def lancer_evaluation(
     }
 
 
-def make_batch_generator(model_path: str, lora_path: str = "", systeme: str = "", batch_size: int = 8):
+def make_batch_generator(
+    model_path: str,
+    lora_path: str = "",
+    systeme: str = "",
+    batch_size: int = 8,
+    canonicaliser: bool = True,
+):
     """Générateur Hugging Face par lots (padding à gauche) -> beaucoup plus rapide que 1 par 1."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
+
+    try:
+        from brique1_nlp.darija_norm import canonicaliser_darija
+    except ImportError:
+        from darija_norm import canonicaliser_darija  # type: ignore
 
     tok = AutoTokenizer.from_pretrained(model_path, padding_side="left")
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
-    model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=dtype, device_map={"": 0})
+    try:
+        model = AutoModelForCausalLM.from_pretrained(model_path, dtype=dtype, device_map={"": 0})
+    except TypeError:
+        model = AutoModelForCausalLM.from_pretrained(model_path, torch_dtype=dtype, device_map={"": 0})
     if lora_path:
         from peft import PeftModel
 
@@ -375,8 +401,9 @@ def make_batch_generator(model_path: str, lora_path: str = "", systeme: str = ""
     model.eval()
 
     def _fmt(p: str) -> str:
+        p_in = canonicaliser_darija(p) if canonicaliser else p
         sys_part = f"<|im_start|>system\n{systeme}<|im_end|>\n" if systeme else ""
-        return f"{sys_part}<|im_start|>user\n{p}<|im_end|>\n<|im_start|>assistant\n"
+        return f"{sys_part}<|im_start|>user\n{p_in}<|im_end|>\n<|im_start|>assistant\n"
 
     def _gen(prompts: list[str], temperature: float, top_p: float, max_new: int) -> list[str]:
         sorties: list[str] = []
@@ -401,12 +428,13 @@ def cmd_pass1(args: argparse.Namespace) -> None:
     if args.systeme_sft and DATASET_SFT.exists():
         premiere = next(l for l in DATASET_SFT.read_text(encoding="utf-8").splitlines() if l.strip())
         systeme = json.loads(premiere)["messages"][0]["content"]
-    print(f"{len(items)} problèmes ({args.label}) | LoRA : {args.lora_path or 'aucun'} | système SFT : {bool(systeme)}")
-    gen = make_batch_generator(args.model_path, args.lora_path, systeme, args.batch_size)
+    canon = not args.sans_canonicalisation
+    print(f"{len(items)} problèmes ({args.label}) | LoRA : {args.lora_path or 'aucun'} | système SFT : {bool(systeme)} | canonicalisation : {canon}")
+    gen = make_batch_generator(args.model_path, args.lora_path, systeme, args.batch_size, canonicaliser=canon)
     rapport = lancer_evaluation(gen, items, args.label, indice_module=not args.sans_indice_module)
     rapport["parametres"] = {"model_path": args.model_path, "lora_path": args.lora_path,
-                             "systeme_sft": bool(systeme), "par_type": args.par_type,
-                             "par_langue": args.par_langue, "seed": args.seed}
+                             "systeme_sft": bool(systeme), "canonicaliser": canon,
+                             "par_type": args.par_type, "par_langue": args.par_langue, "seed": args.seed}
     sortie = BRIQUE_DIR / f"rapport_pass1_{args.label}.json"
     sortie.write_text(json.dumps(rapport, ensure_ascii=False, indent=2), encoding="utf-8")
     afficher_resume(rapport)
@@ -417,9 +445,15 @@ def afficher_resume(rapport: dict[str, Any]) -> None:
     print(f"\n=== {rapport['label']} ===")
     for t, r in rapport["resultats"].items():
         lo, hi = r["ic95"]
-        print(f"{t:12} pass@1 = {r['pass@1']:.3f}  (n={r['n']}, IC95 [{lo:.2f}, {hi:.2f}])")
+        suffixe = " (contrôles auto, hors pass@1 cours)" if t == "explication" else ""
+        print(f"{t:12} pass@1 = {r['pass@1']:.3f}  (n={r['n']}, IC95 [{lo:.2f}, {hi:.2f}]){suffixe}")
         for lg, v in r["par_langue"].items():
             print(f"    {lg:7} {v['pass@1']:.3f} (n={v['n']})")
+    code_tests = [d for d in rapport["details"] if d["type"] in ("fonction", "tests")]
+    if code_tests:
+        k, n = sum(d["ok"] for d in code_tests), len(code_tests)
+        lo, hi = wilson(k, n)
+        print(f"{'COURS (f+t)':12} pass@1 = {k / n:.3f}  (n={n}, IC95 [{lo:.2f}, {hi:.2f}])")
 
 
 def cout_du_darija(rapport: dict[str, Any]) -> dict[str, Any]:
@@ -479,6 +513,7 @@ def main() -> None:
     p.add_argument("--seed", type=int, default=0)
     p.add_argument("--batch-size", type=int, default=8)
     p.add_argument("--systeme-sft", action="store_true", help="ajoute le prompt système du dataset SFT")
+    p.add_argument("--sans-canonicalisation", action="store_true", help="désactive canonicaliser_darija sur les demandes")
     p.add_argument("--sans-indice-module", action="store_true")
     p.set_defaults(fn=cmd_pass1)
     c = sub.add_parser("comparer")

@@ -68,6 +68,20 @@ BENCHMARK_PHRASES: dict[str, list[str]] = {
         "Vérifie que les droits d'accès sont respectés avant de lire le document.",
         "Propose une correction minimale sous forme de diff sans écraser le fichier.",
     ],
+    "anglais": [
+        "Explain clearly what this Python function does and mention its edge cases.",
+        "Write pytest unit tests covering normal inputs, empty values, and errors.",
+        "Check that the access rights are respected before reading the document.",
+        "Propose a minimal diff fix without overwriting the existing source file.",
+        "Return a valid JSON object matching the authorized tool schema strictly.",
+    ],
+    "arabe_standard": [
+        "اشرح بوضوح ماذا تفعل هذه الدالة مع ذكر الحالات الحدية والأخطاء.",
+        "اكتب اختبارات وحدة تغطي القيم العادية والفارغة والحالات الاستثنائية.",
+        "تحقق من صلاحيات الوصول قبل قراءة أي ملف داخلي في المشروع.",
+        "اقترح تصحيحا بسيطا دون تغيير اسم الدالة أو معاملاتها.",
+        "لا تتوفر هذه المعلومة في المصادر المقدمة لذلك لا يمكنني تخمينها.",
+    ],
     "code_python": [
         "def cloturer_ticket(ticket: dict) -> dict:\n    if ticket['statut'] == 'ferme':\n        raise ValueError('deja ferme')\n    return {**ticket, 'statut': 'ferme'}",
         "def test_montant_negatif():\n    with pytest.raises(ValueError):\n        calculer_total(-10.0, 0.2)",
@@ -266,20 +280,31 @@ def apprendre_fusions_bpe_darija(
 
 
 _MOT_LATIN_RE = re.compile(r"[A-Za-zÀ-ÿ]+")
+_MOT_ARABE_RE = re.compile(r"[\u0621-\u064a]{2,}")
 
 
 def charger_mots_references(dataset_path: Path | None = None) -> set[str]:
-    """Mots français/anglais/code à protéger : un token darija ne doit jamais en être un fragment."""
+    """Mots français/anglais/arabe standard/code à protéger : aucune fusion darija ne doit les casser."""
     mots: set[str] = set(lexique_protege())
-    for phrase in BENCHMARK_PHRASES["francais"] + BENCHMARK_PHRASES["code_python"]:
-        mots.update(m.lower() for m in _MOT_LATIN_RE.findall(phrase))
+    for cat in ("francais", "anglais", "code_python"):
+        for phrase in BENCHMARK_PHRASES.get(cat, []):
+            mots.update(m.lower() for m in _MOT_LATIN_RE.findall(phrase))
+    for phrase in BENCHMARK_PHRASES.get("arabe_standard", []):
+        mots.update(_MOT_ARABE_RE.findall(phrase))
     if dataset_path is not None and Path(dataset_path).exists():
         for ligne in Path(dataset_path).read_text(encoding="utf-8").splitlines():
             if not ligne.strip():
                 continue
             row = json.loads(ligne)
-            if row.get("lang") in ("fr", "en"):
-                mots.update(m.lower() for m in _MOT_LATIN_RE.findall(re.sub(r"(?<!`)`[^`\n]+`(?!`)", " ", row["messages"][-1]["content"])))
+            lg = row.get("lang")
+            if lg in ("fr", "en"):
+                contenu = re.sub(r"```[\s\S]*?```|(?<!`)`[^`\n]+`(?!`)", " ", row["messages"][-1]["content"])
+                mots.update(m.lower() for m in _MOT_LATIN_RE.findall(contenu))
+            elif lg == "ar":
+                # Protège les mots d'arabe standard (MSA) pour éviter l'intrusion des tokens darija
+                for msg in row["messages"][1:3]:
+                    contenu = re.sub(r"```[\s\S]*?```|(?<!`)`[^`\n]+`(?!`)", " ", msg["content"])
+                    mots.update(_MOT_ARABE_RE.findall(contenu))
     return mots
 
 
@@ -293,7 +318,12 @@ def _decouper(backend: Any, texte: str) -> list[list[str]]:
 
 def _paires_protegees(backend: Any, mots: Iterable[str]) -> set[tuple[str, str]]:
     """Paires de tokens voisins dans le découpage d'au moins un texte protégé."""
-    textes = list(BENCHMARK_PHRASES["francais"] + BENCHMARK_PHRASES["code_python"])
+    textes = list(
+        BENCHMARK_PHRASES["francais"]
+        + BENCHMARK_PHRASES.get("anglais", [])
+        + BENCHMARK_PHRASES.get("arabe_standard", [])
+        + BENCHMARK_PHRASES["code_python"]
+    )
     for mot in mots:
         for forme in {mot, mot.capitalize()}:
             textes += [forme, " " + forme]

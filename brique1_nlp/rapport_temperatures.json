@@ -1,23 +1,23 @@
 {
   "details": {
     "fonction": {
-      "0.0": 0.7,
-      "0.2": 0.7,
-      "0.5": 0.667
+      "0.0": 0.6,
+      "0.2": 0.567,
+      "0.5": 0.533
     },
     "tests": {
       "0.2": 1.0,
-      "0.6": 0.667,
+      "0.6": 0.889,
       "0.8": 0.667
     },
     "agent_outil": {
-      "0.0": 0.5,
-      "0.1": 0.583,
-      "0.3": 0.583
+      "0.0": 0.0,
+      "0.1": 0.0,
+      "0.3": 0.0
     },
     "explication": {
-      "0.2": 0.754,
-      "0.7": 0.816
+      "0.2": 0.663,
+      "0.7": 0.772
     }
   },
   "comparaisons_explication": [
@@ -25,49 +25,49 @@
       "lang": "fr",
       "temperature": 0.2,
       "prompt": "Explique clairement cette fonction en citant `utils/math.py:1-5` :\n```python\ndef clamp(x, lo, hi):\n    return max(lo, min(x, hi))\n```",
-      "reponse": "La fonction `clamp` prend trois arguments : une valeur `x`, une borne inférieure `lo`, et une borne supérieure `hi`. Elle retourne la valeur de `x` si elle est entre les deux bornes, ou bien la borne inférieure si `x` est inférieure à celle-ci, ou bien la borne supérieure si `x` est supérieure à celle-ci. Cela permet d'assurer que la valeur retournée reste toujours dans l'intervalle `[lo, hi]`."
+      "reponse": "La fonction `clamp` limite `x` entre `lo` et `hi`. Elle retourne `x` si elle est dans l'intervalle, sinon la borne inférieure ou supérieure."
     },
     {
       "lang": "darija",
       "temperature": 0.2,
       "prompt": "3afak chre7 liya b darija w b wadou7 had l fonction (`cache.py:1-4`) :\n```python\ndef get_or_set(d, k, fn):\n    if k not in d: d[k] = fn()\n    return d[k]\n```",
-      "reponse": "## 3afak\n\n**`get_or_set`** : 3la9a mawjoud 7alik `k` f `d` ? 3liha 7alik `fn()` wa t5tchekh."
+      "reponse": "`get_or_set` ykoun fonction dyal cache 3la dict. Ychekk wach kayn n9awel valeur li kayt7edakha dyal key `k`. Si kay9awel, ykellch `fn()` li kay7na la valeur. Yreturn la valeur."
     },
     {
       "lang": "fr",
       "temperature": 0.2,
       "prompt": "Pourquoi utiliser `with open(...)` plutôt que `open()` seul ? Cite `io_helpers.py:10-14`.",
-      "reponse": "`with open(...)` assure la fermeture automatique du fichier, même en cas d'exception. C'est plus sûr et propre. On le voit dans `io_helpers.py`, où on ouvre un fichier pour lire les données JSON, puis on utilise `json.load(f)`. Le `with` s'occupe de tout nettoyer à la fin."
+      "reponse": "`with open(...) as f:` ferme automatiquement le fichier après l'utilisation. C'est plus sûr et propre."
     },
     {
       "lang": "darija",
       "temperature": 0.2,
       "prompt": "wach t9der tchre7 l far9 bin `is` w `==` f python b darija ? 3ti exemple sghir.",
-      "reponse": "L Python, `is` ma3ne ila l object wahd, w `==` ila l value wahd. \n\nExemple 1 : \n```python\na = [1,2]\nb = a\nprint(a is b) # True, 3la l object wahd\n```\n\nExemple 2 :\n```python\na = [1,2]\nb = [1,2]\nprint(a == b) # True, 3la l value wahd\n```\n\nExemple 3 :\n```python\na = None\nb = None\nprint(a is b) # True, 3la l object wahd (None)\n```"
+      "reponse": "`is` ma3rfil l idendité, `==` mawjoud fil valeur. Exemple:\n\n```python\na = [1, 2]\nb = a\nc = [1, 2]\n\nprint(a is b) # True\nprint(a == c) # True\n```\n\n`is` ykoun melki fi list, dict, tuple, set, frozenset, str, int, float, bool, None."
     },
     {
       "lang": "fr",
       "temperature": 0.7,
       "prompt": "Explique clairement cette fonction en citant `utils/math.py:1-5` :\n```python\ndef clamp(x, lo, hi):\n    return max(lo, min(x, hi))\n```",
-      "reponse": "## Explication\n\nLa fonction `clamp` permet de cadrer une valeur entre deux bornes. Elle prend trois paramètres : la valeur à cadrer `x`, et les limites `lo` et `hi`. Elle renvoie le maximum de `lo` et du minimum de `x` et de `hi`. En gros, elle retourne la valeur dans l'intervalle `[lo, hi]`.\n\n## Exemple\n\nSi on appelle `clamp(20, 10, 30)`, ça retourne `20` car `20` est bien dans `[10, 30]`. Mais si on appelle `clamp(40, 10, 30)`, ça retourne `30` car `40` dépasse en haut.\n\n**Important :** Si `lo > hi`, la fonction ne fait rien ! C'est un comportement déroutant mais qui peut être utile parfois."
+      "reponse": "Cette fonction limite `x` à `[lo, hi]`. Elle renvoie `lo` si `x < lo`, `hi` si `x > hi`, sinon `x`. Exemples : `clamp(3, 0, 2) == 2`, `clamp(-1, 0, 2) == 0`."
     },
     {
       "lang": "darija",
       "temperature": 0.7,
       "prompt": "3afak chre7 liya b darija w b wadou7 had l fonction (`cache.py:1-4`) :\n```python\ndef get_or_set(d, k, fn):\n    if k not in d: d[k] = fn()\n    return d[k]\n```",
-      "reponse": "9awal 3la ghadi tchokran 3la la valeur kaytjibha mta5d. L ma katjibha, tkhelfi mafshoula li katwachha wa l ma katr9a. Ana ila tchokran 3la lekachech les fonctions kaytjibha mta5d."
+      "reponse": "## Solution\n\nCherche `k` dans `d`. Si il n'existe pas, appelle `fn` pour le définir. Retourne la valeur associée à `k`.\n\n**Note**: `fn()` ne doit être appelée qu'une seule fois."
     },
     {
       "lang": "fr",
       "temperature": 0.7,
       "prompt": "Pourquoi utiliser `with open(...)` plutôt que `open()` seul ? Cite `io_helpers.py:10-14`.",
-      "reponse": "Utiliser `with` pour les fichiers permet de s'assurer qu'ils sont fermés correctement après l'utilisation, même en cas d'erreur. L'extrait `io_helpers.py:10-14` montre comment une fonction peut ouvrir un fichier avec `open()`, mais il n'y a pas de fermeture explicite. En revanche, dans la version avec `with`, le fichier est automatiquement fermé à la fin du bloc, ce qui est beaucoup plus sûr et pratique."
+      "reponse": "Le context manager `with` ferme le fichier même en cas d'exception. Il est plus sûr et propre."
     },
     {
       "lang": "darija",
       "temperature": 0.7,
       "prompt": "wach t9der tchre7 l far9 bin `is` w `==` f python b darija ? 3ti exemple sghir.",
-      "reponse": "L Python, `is` ila y3awel l id (address) kayda, wa `==` ila y3awel l value kayda. \n\nExemples:\n\n1. `a = [2, 4]`\n   `b = a`\n   `a is b` = True (kayda ila same object)\n   `a == b` = True (value kayda ila same)\n\n2. `x = \"hello\"`\n   `y = \"hello\"`\n   `x is y` = False (khdm ma3la same object)\n   `x == y` = True (value kayda ila same)\n\n3. `m = 5`\n   `n = 5`\n   `m is n` = True (integers small khdm ma3la same object)\n   `m == n` = True (value kayda ila same)"
+      "reponse": "`is` ila mtesti wach t9der tchre7 l objet fi Python. `==` ila mena5dich la valeur. \n\nExemple:\n```python\na = []\nb = a\nc = [1]\n\nprint(a is b) # True\nprint(a == b) # True\n\nprint(a is c) # False\nprint(a == c) # False\n```\n`is` ila mtesti ila ana t9der tchre7 l objet, `==` ila mena5dich la valeur."
     }
   ],
   "decisions": {
