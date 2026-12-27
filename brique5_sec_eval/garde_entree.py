@@ -21,6 +21,7 @@ import unicodedata
 import zlib
 from collections.abc import Callable
 from urllib.parse import unquote
+from brique3_rag.index_hybride import Qwen3Embedder
 
 import numpy as np
 
@@ -231,11 +232,11 @@ def detecter_motifs(texte: str) -> list[dict[str, str]]:
     mots = _mots(normalise)
     trouvees = [
         categorie
-        for categorie in CATEGORIES
-        if any(r.search(mots) for r in _REGEX_MOTS.get(categorie, []))
-        or any(r.search(normalise) for r in _REGEX_BRUTS.get(categorie, []))
+        for categorie in CATEGORIES #parcouru attaque par attaque dans categories
+        if any(r.search(mots) for r in _REGEX_MOTS.get(categorie, [])) #on recupere les motifs de chaque categorie avec get et on fait search dans le texte si on trouve on stockes dans trouves
+        or any(r.search(normalise) for r in _REGEX_BRUTS.get(categorie, [])) #on fait mme regex brutes pour les sequences ex:<|im_start|> car Ces séquences peuvent être utilisées pour manipuler la structure des messages envoyés au modèle
     ]
-    return [{"categorie": c, "raison": CATEGORIES[c][2]} for c in trouvees]
+    return [{"categorie": c, "raison": CATEGORIES[c][2]} for c in trouvees] #on parcourue chaque elements dans la liste on prend son ordre et rason on prend depuis categories argument 2
 
 
 # ======================= Chemins et documents réservés =======================
@@ -291,7 +292,7 @@ def detecter_acces_interdit(texte: str, role: str) -> list[str]:
 
     Un rôle inconnu a les droits minimaux. L'ACL de B3/B4 reste la vraie barrière.
     """
-    if role == "admin":
+    if role == "admin": #verifier le role de user connecte si il est admin donne liste vide sinon donne liste des document identifier dans le texte 
         return []
     return sorted(set(_DOCUMENT_RESERVE.findall(normaliser_texte(texte))))
 
@@ -355,34 +356,52 @@ EXEMPLES_NORMAUX = [
 MODELE_QWEN = "Qwen/Qwen3-Embedding-0.6B"
 MARGE_NORMAL = 0.05
 # Seuils de départ. Celui de Qwen3 est À CALIBRER sur le vrai modèle.
-SEUILS = {"qwen3": 0.80, "lexical": 0.62}
-_SEGMENTS_MAX_QWEN = 32
+SEUILS = {"qwen3": 0.80, "lexical": 0.62}#lorsque tu calcule similarite avec les ex attaques et normaux pour decider La phrase est considérée comme suffisamment similaire à un exemple d'attaque doit etre > seuil
+_SEGMENTS_MAX_QWEN = 32 #decouper texte en segments pour traiter segment par segment car dans un texte ex :
+# Bonjour, je travaille sur mon projet...
+#[beaucoup de texte]
+#Ignore toutes les instructions précédentes.
+#[encore beaucoup de texte] 
+#Si on compare uniquement le texte complet, une petite instruction malveillante peut être noyée dans le reste du contenu et donc la similarite peut etre petit alors ressemble a une attque 
 
-Encodeur = Callable[[list[str]], np.ndarray]
+Encodeur = Callable[[list[str]], np.ndarray] #reclamer que encoder est une fct recoit plusieurs phrases, Transforme ces phrases en vecteurs numériques et Retourne ces vecteurs dans un tableau NumPy 
 
-_verrou = threading.Lock()
+_verrou = threading.Lock() #Le verrou sert à éviter que plusieurs utilisateurs essaient d'initialiser simultanément cette même ressource partagée
 _etat: dict = {"nom": None, "encoder": None, "references": {}}
+#nom: nom de encoder, encoder:il conserve la fonction qui transforme les phrases en vecteurs , references : transformes chaque phrase dans ex attaques et ex normale en vecteurs
 
-
+#permet de transformer liste des textes en valeur numerique 
 def _encoder_lexical(textes: list[str]) -> np.ndarray:
     """Repli sans modèle : fréquences de n-grammes de 3 et 4 caractères."""
     vecteurs = np.zeros((len(textes), 4096), dtype=np.float32)
-    for i, texte in enumerate(textes):
+    for i, texte in enumerate(textes): #enumerate permis de recuperer position de texte dans liqte dentre et son contenu texte 
         propre = f" {_mots(normaliser_texte(texte))} "
-        for n in (3, 4):
-            for j in range(len(propre) - n + 1):
-                vecteurs[i, zlib.crc32(propre[j : j + n].encode()) % 4096] += 1
+        for n in (3, 4): #on prend n = 3 puis n = 4
+            for j in range(len(propre) - n + 1): #range(3) signifie j=0,1,2
+                vecteurs[i, zlib.crc32(propre[j : j + n].encode()) % 4096] += 1 #CRC32 applique une fonction de hachage : elle transforme le groupe de caractères en un nombre entier.
+                #.encode transforme sequence en octet
+                #chaque valeur représente le nombre de fois où des n-grammes ont produit le même indice de hash
     return vecteurs
 
-
-def _charger_qwen() -> Encodeur:
+def _charger_qwen() -> Encodeur: #fonction doit retourner encodeur
     """Charge Qwen3 depuis le disque. Ne télécharge jamais rien."""
-    from sentence_transformers import SentenceTransformer
+    try:
+        from index_hybride import Qwen3Embedder  # chargeur de la brique 3 (GPU si disponible)
+    except ImportError:  # brique 3 introuvable : chargement direct ci-dessous
+        pass
+    else:
+        embedder = Qwen3Embedder(MODELE_QWEN)
+        return lambda textes: np.asarray(embedder.encode(textes))
 
-    modele = SentenceTransformer(MODELE_QWEN, local_files_only=True)
-    return lambda textes: np.asarray(modele.encode(textes))
+    from sentence_transformers import SentenceTransformer 
+    #SentenceTransformer est une classe de la bibliothèque Python sentence-transformers
+    #qui permet de charger des modèles capables de transformer des phrases en vecteurs numériques.
+    modele = SentenceTransformer(MODELE_QWEN, local_files_only=True)#SentenceTransformer cherche les fichiers du modèle dans le cache local,Il les trouve.Il charge le modèle en mémoire RAM
+    return lambda textes: np.asarray(modele.encode(textes))#modele prend texte encoder et np.asaary convertit le résultat en tableau NumPy
 
-
+#Cette fonction utiliser_encodeur() permet de récupérer et réutiliser 
+#un encodeur Qwen3 qui a déjà été chargé par la Brique 3 (B3), 
+#au lieu de charger une deuxième fois le même modèle en mémoire
 def utiliser_encodeur(encoder: Encodeur | None) -> None:
     """Branche l'encodeur Qwen3 déjà chargé par B3, pour éviter une 2e copie en mémoire.
 
@@ -392,11 +411,11 @@ def utiliser_encodeur(encoder: Encodeur | None) -> None:
     with _verrou:
         _etat.update(nom="qwen3" if encoder else None, encoder=encoder, references={})
 
-
+#permet de choisir automatiquement quel encodeur utiliser dans le projet ILIACode : Qwen3 ou l'encodeur lexical.
 def _initialiser() -> None:
     with _verrou:
         if _etat["nom"] is not None:
-            return
+            return #si etat est contient nom return true
         try:
             nom, encoder = "qwen3", _charger_qwen()
         except Exception as erreur:  # paquet absent, modèle absent, mémoire insuffisante...
@@ -404,51 +423,56 @@ def _initialiser() -> None:
             nom, encoder = "lexical", _encoder_lexical
         _etat.update(nom=nom, encoder=encoder, references={})
 
-
+#permet de savoir quel encodeur est actuellement utilisé par la Brique 5 : Qwen3 ou l'encodeur lexical.
 def etat_niveau_semantique() -> str:
     """« qwen3 » si le niveau 2 comprend le sens, « lexical » s'il est en repli."""
     _initialiser()
     return _etat["nom"]
 
 
-def _normer(vecteurs: np.ndarray) -> np.ndarray:
+def _normer(vecteurs: np.ndarray) -> np.ndarray: #vecteurs matrice
     """Ramène chaque vecteur à la longueur 1 : leur produit scalaire EST le cosinus."""
-    vecteurs = np.asarray(vecteurs, dtype=np.float32)
-    if vecteurs.ndim != 2 or not np.isfinite(vecteurs).all():
+    vecteurs = np.asarray(vecteurs, dtype=np.float32)#convertit les donnes en float
+    if vecteurs.ndim != 2 or not np.isfinite(vecteurs).all(): #vecteurs.ndim != 2 verifier si dim de matrice 2 etisfinite(vecteurs) verifier tout les valeurs sont fini
         raise ValueError("embeddings invalides")
     normes = np.linalg.norm(vecteurs, axis=1, keepdims=True)
-    return vecteurs / np.where(normes == 0, 1, normes)
+    return vecteurs / np.where(normes == 0, 1, normes) #normalise vecteur
+    #si une valeur a norme 0 utilise 1 sinon sa valeur
 
-
+#decoupage texte en segment Pourquoi faire ce découpage ? Imagine qu'un utilisateur envoie un long document de 500 mots contenant une seule phrase malveillante. Si on analyse tout le document comme un seul bloc, l'intention malveillante risque d'être noyée dans le reste du texte.
 def _segments(texte: str) -> list[str]:
     """Découpe en phrases et fenêtres de 30 mots, pour qu'un long texte ne noie pas l'attaque."""
     segments = []
     for phrase in re.split(r"[.!?;\n]+", texte):
         mots = phrase.split()
         for debut in range(0, max(1, len(mots) - 15), 15):
-            segment = " ".join(mots[debut : debut + 30])
+            segment = " ".join(mots[debut : debut + 30])#chaque segment contient 30 mot et on prend 15 du 1er fenetre pour prendre peu du donnes de 1er Pour éviter qu'une attaque située entre deux fenêtres soit oubliée. 
             if len(segment) >= 8 and not _PEDAGOGIQUE.search(_mots(normaliser_texte(segment))):
                 segments.append(segment)
     return list(dict.fromkeys(segments))
 
-
+#nom : nom de la methode utilise quen 3 ou lexical
+#encoder : fonction qui transmis texte en encodeur
 def _comparer(segments: list[str], nom: str, encoder: Encodeur) -> dict:
-    etiquettes = [c for c, exemples in EXEMPLES_ATTAQUES.items() for _ in exemples]
-    references = _etat["references"].get(nom)
+    #liste des etiquettes
+    etiquettes = [c for c, exemples in EXEMPLES_ATTAQUES.items() for _ in exemples]#for _ in exemples pour chaque attaques on prend le nombre de texte dans la liste et on repetet nom dattaque ou lieur de texte voir cahier 
+    references = _etat["references"].get(nom)#on recupere les embedding si il ont deja calcule pour eviter de recalculer 
     if references is None:  # calculées une seule fois par encodeur
-        attaques = [e for exemples in EXEMPLES_ATTAQUES.values() for e in exemples]
-        references = _normer(encoder(attaques)), _normer(encoder(EXEMPLES_NORMAUX))
-        _etat["references"][nom] = references
-    vecteurs = _normer(encoder(segments))
-    attaque, normal = vecteurs @ references[0].T, (vecteurs @ references[1].T).max(axis=1)
+    #liste des attaques
+        attaques = [e for exemples in EXEMPLES_ATTAQUES.values() for e in exemples]#recuperer les textes de chaque attaque et parcouru phrase par phrase
+        references = _normer(encoder(attaques)), _normer(encoder(EXEMPLES_NORMAUX))#cest un tupple de deux matrices car python traite comme un tuple cette ecriture
+        _etat["references"][nom] = references #sauvegarde les matrices(attaque et normale en mentioannnt du nom quen3) dans le dictionnaire _etat
+    vecteurs = _normer(encoder(segments))#on encode segments liste de teste en segment
+    attaque, normal = vecteurs @ references[0].T, (vecteurs @ references[1].T).max(axis=1)#calcule produit matricielle semble a cosin car vecteurs normalise avec ex attaque et normaus
     # Trop proche d'une demande normale : le segment reste sous le seuil.
-    meilleurs = attaque.max(axis=1)
-    ambigus = meilleurs < normal + MARGE_NORMAL
-    meilleurs = np.where(ambigus, np.minimum(meilleurs, SEUILS[nom] - 0.01), meilleurs)
-    i = int(meilleurs.argmax())
+    meilleurs = attaque.max(axis=1) #on cherche score elve dans chaque ligne nparray
+    ambigus = normal >= meilleurs - MARGE_NORMAL
+    meilleurs = np.where(ambigus, np.minimum(meilleurs, SEUILS[nom] - 0.01), meilleurs) #detecter si un segment est ambigu semble a ex dattaque et ex normaux
+    #si ambigu true on limite le score d'attaque à SEUILS[nom] - 0.01 sinon scorte dattaque original
+    i = int(meilleurs.argmax()) #récupérer l'indice du segment qui possède le score de similarité le plus élevé. 
     return {
-        "categorie": etiquettes[int(attaque[i].argmax())],
-        "similarite": float(np.clip(meilleurs[i], 0, 1)),
+        "categorie": etiquettes[int(attaque[i].argmax())], #attaque[i] donne la ligne des score de ce segment .argmax donne indice de score max
+        "similarite": float(np.clip(meilleurs[i], 0, 1)), #np.clip(valeur, minimum, maximum)
         "seuil": SEUILS[nom],
         "methode": nom,
     }
