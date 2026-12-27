@@ -1,0 +1,18 @@
+{
+  "mode": "GPTQ_INT4",
+  "gpu": "NVIDIA L4",
+  "B1": {
+    "duree_sec": 2.673,
+    "tokens": 134,
+    "ms_par_token": 19.95,
+    "tokens_par_sec": 50.13
+  },
+  "B30": {
+    "succes": "30/30",
+    "duree_murale_sec": 3.574,
+    "total_tokens": 4186,
+    "debit_total_tokens_s": 1171.19,
+    "debit_moyen_user_tokens_s": 42.06,
+    "latence_moyenne_ms_par_token": 23.78
+  }
+}
