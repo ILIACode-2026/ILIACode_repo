@@ -9,5 +9,3 @@ datasets
 safetensors
 huggingface_hub
 requests
-pytest
-

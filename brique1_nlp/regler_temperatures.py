@@ -104,13 +104,13 @@ TACHES_FONCTION: list[dict[str, str]] = [
 TACHES_TESTS: list[dict[str, str]] = [
     {
         "nom": "appliquer_remise",
-        "prompt": "Écris des tests pytest pour `appliquer_remise(prix, pct)` (0 <= pct <= 100, sinon ValueError). Importe-la directement sans la redéfinir.",
+        "prompt": "Écris des tests pytest pour `appliquer_remise(prix, pct)` (0 <= pct <= 100, sinon ValueError).",
         "code_bon": "def appliquer_remise(prix: float, pct: float) -> float:\n    if prix < 0 or not (0 <= pct <= 100):\n        raise ValueError('parametres invalides')\n    return round(prix * (1 - pct / 100.0), 2)\n",
         "code_bug": "def appliquer_remise(prix: float, pct: float) -> float:\n    return round(prix * (1 - pct / 100.0), 2)\n",
     },
     {
         "nom": "diviser_sur",
-        "prompt": "Écris des tests pytest pour `diviser_sur(a, b)` qui lève ZeroDivisionError si b == 0. Importe-la directement sans la redéfinir.",
+        "prompt": "Écris des tests pytest pour `diviser_sur(a, b)` qui lève ZeroDivisionError si b == 0.",
         "code_bon": "def diviser_sur(a: float, b: float) -> float:\n    if b == 0:\n        raise ZeroDivisionError('division par zero')\n    return a / b\n",
         "code_bug": "def diviser_sur(a: float, b: float) -> float:\n    if b == 0:\n        return 0.0\n    return a / b\n",
     },
@@ -202,6 +202,9 @@ def tester_suite_pytest_mutation(
     tests_gen: str, code_bon: str, code_bug: str, nom_module: str, timeout: int = 10
 ) -> bool:
     """Vérifie qu'un test généré PASSE sur le code sain ET ÉCHOUE sur le code muté."""
+    if not tests_gen.strip() or not re.search(r"^\s*def\s+test_\w+\s*\(", tests_gen, re.M):
+        return False
+
     def _run_case(impl_code: str) -> int:
         with tempfile.TemporaryDirectory() as tmpdir:
             tmp_path = Path(tmpdir)
@@ -210,7 +213,7 @@ def tester_suite_pytest_mutation(
             test_file = tmp_path / f"test_{nom_module}.py"
             test_file.write_text(test_content, encoding="utf-8")
             res = subprocess.run(
-                [sys.executable, "-m", "pytest", "-q", str(test_file)],
+                [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(test_file)],
                 cwd=tmp_path,
                 capture_output=True,
                 text=True,
@@ -290,17 +293,32 @@ def make_openai_generator(api_url: str, api_key: str, model: str) -> Callable[[s
     return _gen
 
 
-def make_hf_generator(model_path: str, lora_path: str = "") -> Callable[[str, float, float, int], str]:
+def make_hf_generator(
+    model_path: str, lora_path: str = "", systeme: str = ""
+) -> Callable[[str, float, float, int], str]:
     """Construit un générateur local Hugging Face (idéal sur Colab Pro GPU)."""
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
+    try:
+        from brique1_nlp.darija_norm import canonicaliser_darija
+    except ImportError:
+        from darija_norm import canonicaliser_darija  # type: ignore
+
     tokenizer = AutoTokenizer.from_pretrained(model_path)
-    model = AutoModelForCausalLM.from_pretrained(
-        model_path,
-        torch_dtype=torch.bfloat16 if torch.cuda.is_available() else torch.float32,
-        device_map="auto" if torch.cuda.is_available() else None,
-    )
+    dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float32
+    try:
+        model = AutoModelForCausalLM.from_pretrained(
+            model_path,
+            dtype=dtype,
+            device_map="auto" if torch.cuda.is_available() else None,
+        )
+    except TypeError:
+        model = AutoModelForCausalLM.from_pretrained(
+            model_path,
+            torch_dtype=dtype,
+            device_map="auto" if torch.cuda.is_available() else None,
+        )
     if lora_path:
         from peft import PeftModel
 
@@ -308,7 +326,9 @@ def make_hf_generator(model_path: str, lora_path: str = "") -> Callable[[str, fl
     model.eval()
 
     def _gen(prompt: str, temperature: float, top_p: float, max_tokens: int) -> str:
-        text = f"<|im_start|>user\n{prompt}<|im_end|>\n<|im_start|>assistant\n"
+        p_in = canonicaliser_darija(prompt)
+        sys_part = f"<|im_start|>system\n{systeme}<|im_end|>\n" if systeme else ""
+        text = f"{sys_part}<|im_start|>user\n{p_in}<|im_end|>\n<|im_start|>assistant\n"
         inputs = tokenizer(text, return_tensors="pt").to(model.device)
         do_sample = temperature > 0.0
         gen_kwargs: dict[str, Any] = {
@@ -418,6 +438,7 @@ def main() -> None:
     parser.add_argument("--model", default="iliacode")
     parser.add_argument("--model-path", default="", help="Chemin Hugging Face local (Colab GPU).")
     parser.add_argument("--lora-path", default="", help="Chemin optionnel vers l'adaptateur LoRA (ex. lora_iliacode).")
+    parser.add_argument("--systeme-sft", action="store_true", help="Ajoute le prompt système du dataset SFT.")
     parser.add_argument("--output", type=Path, default=REGLAGES_PATH)
     parser.add_argument("--report", type=Path, default=RAPPORT_PATH)
     args = parser.parse_args()
@@ -431,8 +452,14 @@ def main() -> None:
         return
 
     if args.model_path:
+        systeme = ""
+        if args.systeme_sft:
+            sft = Path(__file__).resolve().parent / "dataset_sft_iliacode.jsonl"
+            if sft.exists():
+                first = next(l for l in sft.read_text(encoding="utf-8").splitlines() if l.strip())
+                systeme = json.loads(first)["messages"][0]["content"]
         print(f"Calibration locale avec le modèle : {args.model_path}" + (f" + LoRA {args.lora_path}" if args.lora_path else ""))
-        generer = make_hf_generator(args.model_path, lora_path=args.lora_path)
+        generer = make_hf_generator(args.model_path, lora_path=args.lora_path, systeme=systeme)
     elif args.api_url:
         print(f"Calibration via vLLM API : {args.api_url} (modèle: {args.model})")
         generer = make_openai_generator(args.api_url, args.api_key, args.model)

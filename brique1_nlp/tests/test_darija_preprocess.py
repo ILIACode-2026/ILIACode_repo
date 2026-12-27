@@ -103,9 +103,14 @@ def test_reglages_json_valide() -> None:
 
 
 def test_dataset_sft_iliacode_valide() -> None:
+    import re
+
     path = BRIQUE1_DIR / "dataset_sft_iliacode.jsonl"
     lignes = [l for l in path.read_text(encoding="utf-8").splitlines() if l.strip()]
-    assert 150 <= len(lignes) <= 1000
+    assert 150 <= len(lignes) <= 300
+    darija_ar = re.compile(
+        r"(?<![\u0621-\u064a])(ديال|واش|شنو|كترجع|كتشوف|كتحسب|كتقلب|كتحول|كتجرب|كتدوز|كتخلي|كتفرق|كترد|كتجمع|اللي|بزاف|غادي|عافاك)(?![\u0621-\u064a])"
+    )
     for ligne in lignes:
         rec = json.loads(ligne)
         assert "<|im_start|>user\n" in rec["text"]
@@ -113,6 +118,20 @@ def test_dataset_sft_iliacode_valide() -> None:
         assert rec["text"].endswith("<|im_end|>")
         if rec["type"] == "agent_outil":
             assert valider_json_agent(rec["messages"][2]["content"])
+        if rec["type"] == "tests":
+            assert "def test_" in rec["messages"][2]["content"]
+        if rec["lang"] == "ar":
+            assert not darija_ar.search(rec["messages"][1]["content"] + " " + rec["messages"][2]["content"])
+
+
+def test_evaluer_tests_refuse_markdown_et_assert_nu() -> None:
+    from brique1_nlp.evaluer_jeu_test import evaluer_tests
+
+    juste = "def f(x):\n    return x > 0\n"
+    faux = "def f(x):\n    return x >= 0\n"
+    assert evaluer_tests("## الاختبار الأول\nassert f(0) == False", juste, faux, "f") == (False, False)
+    assert evaluer_tests("assert f(0) is False", juste, faux, "f") == (False, False)
+    assert evaluer_tests("def test_zero():\n    assert f(0) is False\n", juste, faux, "f") == (True, True)
 
 
 def test_regler_temperatures_helpers() -> None:
@@ -152,3 +171,15 @@ def test_identifiants_deplaces_sont_detectes() -> None:
     verifier_identifiants(Faux({"<s>": 1}), Faux({"<s>": 1, "ab": 2}))
     with pytest.raises(ValueError):
         verifier_identifiants(Faux({"<s>": 1}), Faux({"<s>": 2, "ab": 1}))
+
+
+def test_charger_mots_references_protege_arabe_standard() -> None:
+    from brique1_nlp.extend_vocab_darija import charger_mots_references
+
+    mots = charger_mots_references(BRIQUE1_DIR / "dataset_sft_iliacode.jsonl")
+    # Des mots d'arabe standard (MSA) doivent être protégés contre les collisions BPE
+    assert "الدالة" in mots
+    assert "القائمة" in mots
+    # Les marqueurs propres au darija ne doivent PAS être bloqués
+    assert "ديال" not in mots
+    assert "واش" not in mots
