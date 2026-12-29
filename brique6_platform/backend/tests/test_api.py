@@ -1,3 +1,4 @@
+import asyncio
 import json
 
 import pytest
@@ -139,13 +140,170 @@ def test_stream_review_and_archive(client):
     client.delete("/api/memory/me/dev", params=scope)
     assert not client.get("/api/memory/me/dev", params=scope).json()["resume"]
     assert (
-        len(
-            client.get("/api/sessions/" + scope["session_id"], params=scope).json()[
-                "turns"
-            ]
-        )
-        == 1
+        client.get("/api/sessions/" + scope["session_id"], params=scope).json()[
+            "turns"
+        ]
+        == []
     )
+
+
+def test_memory_summary_is_scheduled_after_chat_result(client, monkeypatch):
+    # Vérifie que le pipeline livre le résultat avant d'exécuter le résumé différé.
+    from hashlib import sha256
+
+    from fastapi import BackgroundTasks
+
+    from .. import routes_chat
+    from ..orchestrateur import Chat
+
+    scope = conversation(client)
+    owner_id = sha256(client.cookies.get("ilia_user").encode()).hexdigest()
+    summary_calls = []
+
+    class Provider:
+        def prepare(self, req):
+            return req.question, {"verdict": "SAFE", "raison": ""}
+
+        async def generate(self, req, question, intent, row):
+            yield "result", {
+                "reponse": "A concise answer.",
+                "sources": [],
+                "outils_utilises": [],
+                "diff_propose": None,
+            }
+
+    async def update_summary(*args):
+        summary_calls.append(args)
+
+    monkeypatch.setattr(routes_chat, "provider", Provider)
+    monkeypatch.setattr(routes_chat, "update_memory", update_summary)
+    tasks = BackgroundTasks()
+    req = Chat(
+        session_id=scope["session_id"],
+        role="dev",
+        question="Explain the result.",
+    )
+
+    async def collect_events():
+        return [event async for event in routes_chat.pipeline(req, owner_id, tasks)]
+
+    events = asyncio.run(collect_events())
+    assert events[-1][0] == "done"
+    assert summary_calls == []
+    assert len(tasks.tasks) == 1
+    assert tasks.tasks[0].func is update_summary
+
+
+def test_memory_reset_clears_history_and_context(client):
+    # Vérifie qu'un reset efface le résumé, l'historique et le contexte du prochain tour.
+    scope = conversation(client)
+    first = client.post(
+        "/api/chat",
+        json=scope | {"question": PROMPTS["en"]},
+    )
+    assert first.status_code == 200
+    reset = client.delete("/api/memory/me/dev", params=scope)
+    assert reset.status_code == 200
+    assert reset.json() == {"resume": ""}
+    assert client.get("/api/memory/me/dev", params=scope).json() == {"resume": ""}
+    assert (
+        client.get("/api/sessions/" + scope["session_id"], params=scope).json()["turns"]
+        == []
+    )
+    next_reply = client.post(
+        "/api/chat",
+        json=scope | {"question": "summary"},
+    ).json()
+    assert next_reply["reponse"] == "No previous discussion."
+
+
+def test_memory_summary_injected_into_next_demo_turn(monkeypatch):
+    # Vérifie l'injection du résumé et des derniers tours dans le prompt API Demo.
+    from ..orchestrateur import Chat, DemoProvider, MockProvider
+
+    demo = DemoProvider()
+    sent_messages = {}
+
+    async def demo_completion(messages, params, **kwargs):
+        sent_messages["messages"] = messages
+        yield "Using the previous context"
+
+    monkeypatch.setattr(demo, "completion", demo_completion)
+
+    async def consume_demo():
+        req = Chat(session_id="sid", role="dev", question="next question")
+        async for _kind, _data in demo.generate(
+            req,
+            "next question",
+            "tests",
+            {
+                "summary": "Known summary",
+                "recent_turns": [
+                    {"question": "old question", "reponse": "old answer"}
+                ],
+                "fixed": False,
+            },
+        ):
+            pass
+
+    asyncio.run(consume_demo())
+    prompt_text = json.dumps(sent_messages["messages"])
+    assert "Previous discussion summary: Known summary" in prompt_text
+    assert "old question" in prompt_text
+    assert "old answer" in prompt_text
+
+    async def consume_mock():
+        req = Chat(session_id="sid", role="dev", question="summary", language="en")
+        result = None
+        async for kind, data in MockProvider().generate(
+            req,
+            "summary",
+            "explication",
+            {"summary": "", "fixed": False},
+        ):
+            if kind == "result":
+                result = data
+        return result
+
+    mock_result = asyncio.run(consume_mock())
+    assert mock_result["reponse"] == "No previous discussion."
+
+
+def test_memory_reset_rejects_stale_persist(client):
+    # Vérifie qu'une ancienne révision ne peut pas réinsérer un tour après un reset SQLite.
+    from hashlib import sha256
+
+    from fastapi import HTTPException
+
+    from ..memory_manager import database, persist, session
+
+    scope = conversation(client)
+    owner_id = sha256(client.cookies.get("ilia_user").encode()).hexdigest()
+    with database() as db:
+        old_row = session(db, owner_id, "dev", scope["session_id"])
+        stale_revision = old_row["rev"]
+
+    reset = client.delete("/api/memory/me/dev", params=scope)
+    assert reset.status_code == 200
+
+    with pytest.raises(HTTPException) as conflict:
+        persist(
+            owner_id,
+            "dev",
+            scope["session_id"],
+            "old concurrent question",
+            {
+                "reponse": "old concurrent answer",
+                "sources": [],
+                "outils_utilises": [],
+                "diff_propose": None,
+                "verdict_securite": "SAFE",
+                "type_demande_detecte": "explication",
+            },
+            1,
+            stale_revision,
+        )
+    assert conflict.value.status_code == 409
 
 
 def test_acl_and_isolation(client):
@@ -345,6 +503,52 @@ def test_external_adapter_with_local_double(client, monkeypatch):
         == "Synthetic answer"
     )
     assert len(calls) == 2 and calls[-1]["temperature"] == 0.1
+
+
+def test_memory_summary_parameters_across_providers(monkeypatch):
+    # Vérifie la limite locale mock et les paramètres T=0.1 des deux résumés LLM.
+    from brique2_serving import client_vllm
+
+    from ..orchestrateur import DemoProvider, MockProvider, SovereignProvider
+
+    mock_summary = asyncio.run(
+        MockProvider().summarize("P" * 1300, "Q" * 300, "A" * 300)
+    )
+    assert len(mock_summary) <= 1200
+
+    demo = DemoProvider()
+    demo_calls = {}
+
+    async def demo_completion(messages, params, **kwargs):
+        demo_calls["messages"] = messages
+        demo_calls["params"] = params
+        demo_calls["kwargs"] = kwargs
+        yield "Synthetic summary"
+
+    monkeypatch.setattr(demo, "completion", demo_completion)
+    demo_summary = asyncio.run(demo.summarize("previous", "question", "answer"))
+    assert demo_summary == "Synthetic summary"
+    assert demo_calls["params"] == {"temperature": 0.1, "max_tokens": 200}
+    assert demo_calls["kwargs"]["max_tokens"] == 200
+    assert "under 150 words" in demo_calls["messages"][0]["content"]
+
+    sovereign_calls = {}
+
+    def sovereign_demander(messages, **kwargs):
+        sovereign_calls["messages"] = messages
+        sovereign_calls["kwargs"] = kwargs
+        return "Sovereign summary"
+
+    monkeypatch.setattr(client_vllm, "demander", sovereign_demander)
+    monkeypatch.setenv("URL_COLAB_VLLM", "http://127.0.0.1:8000/v1")
+    monkeypatch.setenv("CLE_ILIACODE", "test-key")
+    sovereign_summary = asyncio.run(
+        SovereignProvider().summarize("previous", "question", "answer")
+    )
+    assert sovereign_summary == "Sovereign summary"
+    assert sovereign_calls["kwargs"]["temperature"] == 0.1
+    assert sovereign_calls["kwargs"]["max_tokens"] == 200
+    assert "in 150 words" in sovereign_calls["messages"][0]["content"]
 
 
 def test_real_guard_and_canary(client, monkeypatch):
