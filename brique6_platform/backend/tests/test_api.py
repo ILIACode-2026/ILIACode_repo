@@ -868,6 +868,7 @@ def test_guard_across_modes(client, monkeypatch, active):
 @pytest.mark.parametrize("case", ["canary", "secret", "code", "access"])
 def test_stream_and_history_screened(client, monkeypatch, case):
     from brique5_sec_eval.canari import get_canari
+
     from ..orchestration.providers import MockProvider
     text = {"canary": get_canari(), "secret": 'password = "currentStrongPassword123456789"',
             "code": "eval(user_input)", "access": "Private material"}[case]
