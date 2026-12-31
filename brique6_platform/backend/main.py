@@ -6,9 +6,9 @@ from time import monotonic
 import httpx
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 
-from . import mocks, routes_chat, routes_memory, routes_metrics, routes_repo
+from .api import routes_chat, routes_memory, routes_metrics, routes_repo, routes_users
 from .config import (
     ROOT,
     allowed_demo_models,
@@ -22,19 +22,25 @@ from .config import (
     mode,
     models_url,
 )
-from .orchestrateur import DemoProvider
+from .operations.request_context import RequestContext
+from .operations.runtime import lifespan
+from .orchestration import mocks
+from .orchestration.orchestrateur import DemoProvider
 
-app = FastAPI(title="ILIACode Platform", version="1.0")
+app = FastAPI(lifespan=lifespan, title="ILIACode Platform", version="1.0")
+
+app.add_middleware(RequestContext)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=os.getenv(
         "B6_ORIGINS", "http://localhost:3000,http://127.0.0.1:3000"
     ).split(","),
+    expose_headers=["X-Request-ID"],
     allow_credentials=True,
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
-for module in (routes_chat, routes_repo, routes_memory, routes_metrics):
+for module in (routes_chat, routes_repo, routes_memory, routes_metrics, routes_users):
     app.include_router(module.router)
 
 
@@ -45,6 +51,7 @@ async def failure(request: Request, exc: Exception):
     )
 
 
+@app.get("/health", include_in_schema=False)
 @app.get("/api/health")
 def health():
     return {"status": "ok"}
@@ -170,3 +177,63 @@ async def check_provider():
             "latency_ms": None,
             "http_status": None,
         }
+
+@app.get("/metrics", include_in_schema=False)
+def metrics_endpoint(request: Request):
+    metrics = getattr(request.app.state, "metrics", None)
+    if metrics is None:
+        return JSONResponse({"detail": "Metrics unavailable"}, status_code=503)
+    body, content_type = metrics.render()
+    return Response(content=body, media_type=content_type)
+
+
+@app.get("/api/ready")
+def ready(request: Request):
+    active = mode()
+    rag_present = (
+        ROOT / "brique3_rag/data_index/hybrid_index/index_manifest.json"
+    ).is_file()
+    guard_ok = bool(find_spec("numpy")) and (
+        interface("brique5_sec_eval/garde_entree.py", "check_input")
+        == "Interface present"
+    )
+    configured = (
+        api_configured()
+        if active == "api_demo"
+        else bool(os.getenv("URL_COLAB_VLLM") and os.getenv("CLE_ILIACODE"))
+        if active == "sovereign"
+        else True
+    )
+    capacity = getattr(request.app.state, "capacity", None)
+    breakers = (
+        {name: c.state for name, c in capacity.circuits.items()} if capacity else {}
+    )
+    if capacity and active == "sovereign":
+        breakers["vllm_catalog"] = capacity.catalog.state
+    active_circuit_open = breakers.get(active) == "open" or breakers.get("vllm_catalog", "closed") != "closed"
+    load_open = bool(capacity and capacity.overloaded)
+    breakers["admission"] = "open" if load_open else "closed"
+    is_ready = configured and not active_circuit_open and not load_open and guard_ok
+    return JSONResponse(
+        {
+            "ready": is_ready,
+            "mode": active,
+            "capabilities": {
+                "inference": (
+                    "unavailable"
+                    if active_circuit_open
+                    else "simulated"
+                    if active == "mock"
+                    else "configured"
+                    if configured
+                    else "unconfigured"
+                ),
+                "rag_index": "available" if rag_present else "degraded",
+                "guard": "available" if guard_ok else "unavailable",
+            },
+            "inference": "unknown" if active != "mock" else "simulated",
+            "rag_index": "present" if rag_present else "index_unavailable",
+            "breakers": breakers,
+        },
+        status_code=200 if is_ready else 503,
+    )

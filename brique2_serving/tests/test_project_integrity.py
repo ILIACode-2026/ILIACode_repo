@@ -44,9 +44,12 @@ def test_notebooks_production_brique2_valides_et_ast_ok() -> None:
     assert "comparer_bruit_cours" in arb_txt
 
     lv_txt = (B2_DIR / "launch_vllm.ipynb").read_text(encoding="utf-8")
-    assert "gptq_marlin" in lv_txt
-    assert "--model-impl" in lv_txt
-    assert "E1_gptq_marlin_vllm_ready" in lv_txt
+    assert "KhadijaOuf/moteur-darija-gptq" in lv_txt
+    assert "KhadijaOuf/lora-iliacode" in lv_txt
+    assert "moteur_darija_gptq" in lv_txt
+    assert "--quantization" in lv_txt
+    assert "--enable-lora" in lv_txt
+    assert "brique2_serving.client_vllm" in lv_txt
 
 
 def test_resultats_arbitrage_l4_pdf_et_choix_moteur_coherents() -> None:

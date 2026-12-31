@@ -232,12 +232,12 @@ iliacode_vf/
 | Fichier | Personne | Ce qu'il faut implémenter dedans |
 | :--- | :---: | :--- |
 | `backend/main.py` | 6.1 & 6.2 | Application FastAPI, configuration CORS (`http://localhost:3000`), montage des routeurs, healthcheck du pont Colab. |
-| `backend/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 masquer_secrets() & check_input()` → `router_intention` → `memory_manager.get_memory()` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` + déclenche le résumé mémoire en arrière-plan. |
-| `backend/router_intention.py` | 6.1 & 6.2 | **Classifieur IA d'intention** (embeddings `Qwen3-Embedding-0.6B` ou appel rapide LLM) qui détecte automatiquement en FR/EN/Darija le type de demande (`fonction`, `tests`, `explication`, `agent_outil`) pour appliquer la bonne température dans `reglages.json`. |
-| `backend/memory_manager.py` | 6.1 & 6.2 | **Mémoire résumée asynchrone (*Rolling Summary*)** : après chaque réponse, lance en tâche de fond (`BackgroundTasks`) un appel court au même serveur vLLM (`T=0.1, max_tokens=200`) pour résumer la conversation (~150 mots) et le stocker par utilisateur & rôle dans `logs/sessions/memory_{user_id}_{role}.json` (étanchéité ACL). |
+| `backend/orchestration/orchestrateur.py` | 6.1 & 6.2 | Enchaîne la pipeline complète en imports Python directs : `B1 preprocess()` → `B5 masquer_secrets() & check_input()` → `router_intention` → `memory_manager.get_memory()` → `B4 run_agent()` (qui utilise `B3 search_rag()` + `B2 client_vllm`) → `audit.log()` + déclenche le résumé mémoire en arrière-plan. |
+| `backend/orchestration/router_intention.py` | 6.1 & 6.2 | **Classifieur IA d'intention** (embeddings `Qwen3-Embedding-0.6B` ou appel rapide LLM) qui détecte automatiquement en FR/EN/Darija le type de demande (`fonction`, `tests`, `explication`, `agent_outil`) pour appliquer la bonne température dans `reglages.json`. |
+| `backend/storage/memory_manager.py` | 6.1 & 6.2 | **Mémoire résumée asynchrone (*Rolling Summary*)** : après chaque réponse, lance en tâche de fond (`BackgroundTasks`) un appel court au même serveur vLLM (`T=0.1, max_tokens=200`) pour résumer la conversation (~150 mots) et le stocker par utilisateur & rôle dans `logs/sessions/memory_{user_id}_{role}.json` (étanchéité ACL). |
 | `backend/rbac.py` & `audit.py` | 6.1 & 6.2 | Validation des 4 rôles (`dev`, `testeur`, `stagiaire`, `admin`) + écriture dans `logs/audit.jsonl` (chaque appel outil/blocage) et `logs/archives.jsonl` (réponses scannées par le Canari B5). |
-| `backend/routes_chat.py`, `routes_memory.py`, `routes_repo.py`, `routes_metrics.py` | 6.1 & 6.2 | Endpoints REST & SSE : `POST /api/chat/stream`, `GET/DELETE /api/memory/{user_id}/{role}`, `GET /api/repo/tree`, `GET /api/repo/file` (protégé par ACL), `POST /api/repo/pytest`, `GET /api/metrics/eval`, `GET /api/metrics/security`, `GET /api/audit/logs`, `POST /api/redteam/run`. |
-| `backend/mocks.py` | 6.1 & 6.2 | Fausses réponses simples activées uniquement quand `USE_MOCKS = True` dans `shared/config.py` pour travailler en parallèle sans attendre les autres briques. |
+| `backend/api/routes_chat.py`, `routes_memory.py`, `routes_repo.py`, `routes_metrics.py` | 6.1 & 6.2 | Endpoints REST & SSE : `POST /api/chat/stream`, `GET/DELETE /api/memory/{user_id}/{role}`, `GET /api/repo/tree`, `GET /api/repo/file` (protégé par ACL), `POST /api/repo/pytest`, `GET /api/metrics/eval`, `GET /api/metrics/security`, `GET /api/audit/logs`, `POST /api/redteam/run`. |
+| `backend/orchestration/mocks.py` | 6.1 & 6.2 | Fausses réponses simples activées uniquement quand `USE_MOCKS = True` dans `shared/config.py` pour travailler en parallèle sans attendre les autres briques. |
 | `frontend/A_LIRE_FRONTEND.txt` | 6.3, 6.4 & 6.5 | **Carte blanche** (*« À vous de proposer comme vous voulez ! »*) : choix libre du framework (Next.js, React+Vite, Vue...) pour créer l'IDE/Éditeur + Chat FR/EN/Darija + sélecteur RBAC + gestion des sessions/mémoire résumée + Dashboard connecté à `http://localhost:8000`. |
 
 ---
@@ -262,7 +262,7 @@ flowchart LR
     B4 <-->|"HTTP + Bearer CLE_ILIACODE"| B2
 ```
 
-- **B1, B3, B4 et B5** sont importées **directement en Python** dans `brique6_platform/backend/orchestrateur.py`.
+- **B1, B3, B4 et B5** sont importées **directement en Python** dans `brique6_platform/backend/orchestration/orchestrateur.py`.
 - Seul **vLLM (B2)** tourne à distance sur **Google Colab GPU** et répond en HTTP sécurisé (`Bearer $CLE_ILIACODE`).
 
 ---

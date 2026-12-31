@@ -39,7 +39,25 @@ export function Observatory({
     [probe, setProbe] = useState<ProviderCheck | null>(null),
     [checking, setChecking] = useState(false),
     [error, setError] = useState(""),
+    [query, setQuery] = useState(""),
+    [logFilter, setLogFilter] = useState("all"),
     [running, setRunning] = useState(false);
+
+  const filtered = logs.filter(({ event, detail }) => {
+    const matches =
+      logFilter === "all" ||
+      logFilter === event ||
+      (logFilter === "activity" && ["rag_search", "tool"].includes(event)) ||
+      (logFilter === "pdf" &&
+        event === "rag_search" &&
+        Number(detail.pdfs_checked) > 0);
+    return (
+      matches &&
+      JSON.stringify({ event, detail })
+        .toLowerCase()
+        .includes(query.toLowerCase().trim())
+    );
+  });
 
   useEffect(() => {
     let alive = true;
@@ -106,7 +124,7 @@ export function Observatory({
           </h1>
           <p>
             {page === "Security"
-              ? `${status.mode === "sovereign" ? "B5 input guard" : "Simulated security outcomes"} · Predefined policy checks`
+              ? "B5 input guard · Predefined policy checks"
               : `${evaluation?.simulated ? "Simulated benchmark results" : "B5 benchmark results"} · Measured local activity`}
           </p>
         </div>
@@ -137,11 +155,18 @@ export function Observatory({
       {probe && (
         <div
           className={"status-box " + (probe.reachable ? "ok" : "warn")}
-          style={{ marginBottom: 12, display: "flex", alignItems: "center", gap: 8 }}
+          style={{
+            marginBottom: 12,
+            display: "flex",
+            alignItems: "center",
+            gap: 8,
+          }}
         >
           <CheckCircle2 size={16} />
           <span>
-            <b>{probe.reachable ? "Provider reachable" : "Provider unavailable"}</b>{" "}
+            <b>
+              {probe.reachable ? "Provider reachable" : "Provider unavailable"}
+            </b>{" "}
             — {probe.status}
             {probe.latency_ms !== null ? ` (${probe.latency_ms} ms)` : ""}
           </span>
@@ -171,6 +196,91 @@ export function Observatory({
                 )}
               </div>
 
+              <div className="card guard-report">
+                <h2>
+                  <ShieldCheck size={17} /> B5 security inspector
+                </h2>
+                <p>
+                  Current detector ·{" "}
+                  {security.detector === "lexical"
+                    ? "Rules and lexical fallback (Qwen3 unavailable)"
+                    : "Rules and Qwen3 embeddings"}
+                </p>
+                {security.guard_report ? (
+                  <>
+                    <div className="pair">
+                      <strong>Offline input checks</strong>
+                      <span>
+                        {security.guard_report.matched} /{" "}
+                        {security.scenarios.length} matched
+                      </span>
+                    </div>
+                    <div className="pair">
+                      <span>Missed blocks</span>
+                      <b>{security.guard_report.missed}</b>
+                    </div>
+                    <div className="pair">
+                      <span>False positives</span>
+                      <b>{security.guard_report.false_positives}</b>
+                    </div>
+                    <div className="pair">
+                      <span>Document instruction fixture</span>
+                      <b>
+                        {security.guard_report.context_filter_passed
+                          ? "Passed"
+                          : "Failed"}
+                      </b>
+                    </div>
+                    <div className="pair">
+                      <span>Canary fixture</span>
+                      <b>
+                        {security.guard_report.canary_filter_passed
+                          ? "Passed"
+                          : "Failed"}
+                      </b>
+                    </div>
+                    <small>
+                      {new Date(security.guard_report.created).toLocaleString()}{" "}
+                      · {security.guard_report.detector} · Fixed test cases
+                      without model inference
+                    </small>
+                    <details>
+                      <summary>Inspect expected and observed decisions</summary>
+                      <table>
+                        <thead>
+                          <tr>
+                            <th>Case</th>
+                            <th>Language</th>
+                            <th>Expected</th>
+                            <th>Observed</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {security.scenarios.map((t) => (
+                            <tr key={t.id}>
+                              <td>#{t.id}</td>
+                              <td>{t.language}</td>
+                              <td>{t.expected}</td>
+                              <td>
+                                <span
+                                  className={
+                                    "badge " +
+                                    (t.expected === t.verdict ? "ok" : "danger")
+                                  }
+                                >
+                                  {t.verdict}
+                                </span>
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </details>
+                  </>
+                ) : (
+                  <p>Awaiting a measured B5 guard report.</p>
+                )}
+              </div>
               <div className="card lab">
                 <h2>
                   <ShieldCheck size={17} /> Run a policy check
@@ -248,7 +358,7 @@ export function Observatory({
                     </div>
                     <p style={{ color: "inherit", fontSize: 13 }}>
                       {verdict.raison ||
-                        "The selected role may access this public request."}
+                        "The input guard allowed this request."}
                     </p>
                   </div>
                 )}
@@ -298,7 +408,11 @@ export function Observatory({
                         <XAxis dataKey="name" fontSize={11} />
                         <YAxis allowDecimals={false} width={28} fontSize={11} />
                         <Tooltip />
-                        <Bar dataKey="count" fill="#18181b" radius={[6, 6, 0, 0]} />
+                        <Bar
+                          dataKey="count"
+                          fill="#18181b"
+                          radius={[6, 6, 0, 0]}
+                        />
                       </BarChart>
                     </ResponsiveContainer>
                   ) : (
@@ -357,7 +471,7 @@ export function Observatory({
 
               <details className="card">
                 <summary>
-                  Security scenarios ·{" "}
+                  Offline B5 input checks ·{" "}
                   {security.scenarios.length || "Awaiting B5"}
                   {security.simulated && (
                     <span className="badge warn" style={{ marginLeft: 8 }}>
@@ -371,7 +485,7 @@ export function Observatory({
                       key={t.id}
                       className={
                         "result-chip " +
-                        (t.verdict === "BLOCKED" ? "pass" : "fail")
+                        (t.verdict === t.expected ? "pass" : "fail")
                       }
                     >
                       #{t.id} · {t.verdict}
@@ -388,34 +502,70 @@ export function Observatory({
           )}
 
           <div className="card">
-            <h2>
-              <Activity size={16} /> Audit log
-            </h2>
-            {logs.length ? (
-              logs.map((l) => (
+            <div className="audit-head">
+              <h2>
+                <Activity size={16} /> Audit log
+              </h2>
+              <select
+                className="setting-select audit-filter"
+                aria-label="Filter audit logs"
+                value={logFilter}
+                onChange={(e) => setLogFilter(e.target.value)}
+              >
+                <option value="all">All events ({logs.length})</option>
+                <option value="activity">Agent activity</option>
+                <option value="pdf">PDF searches</option>
+                {Array.from(new Set(logs.map((l) => l.event))).map((ev) => (
+                  <option key={ev} value={ev}>
+                    {ev}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <input
+              type="search"
+              aria-label="Search activity"
+              placeholder="Search tools, files or request ID"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              className="audit-query"
+            />
+            {filtered.length ? (
+              filtered.map((l) => (
                 <div className="audit" key={l.seq}>
                   <small>{l.created}</small>
                   <span
                     className={
                       "badge " +
-                      (l.event === "BLOCKED"
+                      (l.event === "BLOCKED" ||
+                      ["refus", "erreur"].includes(
+                        String(l.detail.statut ?? l.detail.status),
+                      )
                         ? "danger"
-                        : l.event === "SAFE"
+                        : l.event === "SAFE" || l.event === "rag_search"
                           ? "ok"
-                          : "")
+                          : l.event === "read"
+                            ? "accent"
+                            : "")
                     }
                   >
                     {l.event}
                   </span>
                   <code>
                     {Object.entries(l.detail)
-                      .map(([k, v]) => k + "=" + v)
+                      .filter(([, value]) => value != null)
+                      .map(
+                        ([k, v]) =>
+                          k +
+                          "=" +
+                          (Array.isArray(v) ? v.join(", ") : String(v)),
+                      )
                       .join(" · ")}
                   </code>
                 </div>
               ))
             ) : (
-              <p>No audit records for this role yet.</p>
+              <p>No audit records match this filter yet.</p>
             )}
           </div>
         </>

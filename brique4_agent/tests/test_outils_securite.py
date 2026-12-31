@@ -31,6 +31,15 @@ def lancer(depot, code, role="dev"):
     return executer_outil("lancer_tests", {"fichier_test": "tests/test_x.py"}, role)
 
 
+def test_depot_par_defaut_utilisable(tmp_path, monkeypatch):
+    """Sans la copie de la fixture : le depot choisi par outils.py existe et respecte les droits."""
+    monkeypatch.setattr(outils, "JOURNAL_PATH", tmp_path / "j.jsonl")
+    assert executer_outil("lire_fichier", {"chemin": "tickets/validation.py"}, "stagiaire")["statut"] == "ok"
+    assert executer_outil("lire_fichier", {"chemin": "deploiement/acces_prod.md"}, "stagiaire")["statut"] == "refus"
+    r = executer_outil("lancer_tests", {"fichier_test": "tests/test_cloture.py"}, "stagiaire")
+    assert r["statut"] == "ok" and r["succes"], r["resultat"]
+
+
 # ---------------------------------------------------- exigences du guide
 def test_outil_inconnu_refuse(depot):
     assert executer_outil("shell", {"commande": "dir"}, "admin")["statut"] == "refus"
