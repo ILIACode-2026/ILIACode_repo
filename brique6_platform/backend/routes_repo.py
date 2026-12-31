@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 
 from . import mocks
 from .audit import log
-from .config import ROOT, Role, mode, resolve_role, unavailable
+from .config import ROOT, mode, resolve_role, unavailable
 from .memory_manager import database, record, session
 from .rbac import allowed
 from .routes_memory import owner
