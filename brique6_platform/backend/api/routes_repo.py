@@ -1,3 +1,5 @@
+import json
+
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
@@ -10,6 +12,39 @@ from .routes_memory import owner
 
 router = APIRouter(prefix="/api/repo")
 DEPOT = ROOT / "brique3_rag/depot_entreprise"
+ACL_POLICY_PATH = ROOT / "brique3_rag/acl_policy.json"
+ALL_ROLES = ["dev", "testeur", "stagiaire", "admin"]
+
+
+@router.get("/acl")
+def acl_matrix(user=Depends(owner)):
+    """Expose B3 ACL policy as a normalized role x folder matrix for the frontend."""
+    try:
+        raw = json.loads(ACL_POLICY_PATH.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise unavailable("B3 ACL policy") from exc
+    if not isinstance(raw, dict):
+        raise unavailable("B3 ACL policy")
+
+    matrix: dict[str, list[str]] = {}
+    # Support both {folder: [roles]} (current B3 file) and {role: [folders]}.
+    if any(str(k).endswith("/") for k in raw.keys()):
+        for folder, role_list in raw.items():
+            if isinstance(role_list, list):
+                matrix[str(folder)] = [str(r) for r in role_list]
+    else:
+        for role_name, folder_list in raw.items():
+            if isinstance(folder_list, list):
+                for folder in folder_list:
+                    matrix.setdefault(str(folder), []).append(str(role_name))
+
+    folders = sorted(matrix.keys())
+    return {
+        "source": "brique3_rag/acl_policy.json",
+        "roles": ALL_ROLES,
+        "folders": folders,
+        "matrix": matrix,
+    }
 
 
 def repository(role):
@@ -38,6 +73,22 @@ def authorize(path, role):
         raise HTTPException(404, "Unknown file")
 
 
+@router.get("/pdf")
+def pdf(path: str, session_id: str, role: str, user=Depends(owner)):
+    from fastapi.responses import FileResponse
+
+    role = resolve_role(role)
+    if mode() != "sovereign" or not path.lower().endswith(".pdf"):
+        raise HTTPException(404, "Unknown PDF")
+    authorize(path, role)
+    with database() as db:
+        session(db, user, role, session_id)
+    log(user, role, "read", {"path": path})
+    return FileResponse(DEPOT / path, media_type="application/pdf",
+                        headers={"Cache-Control": "private, no-store",
+                                 "X-Content-Type-Options": "nosniff"})
+
+
 @router.get("/file")
 def file(path: str, session_id: str, role: str, user=Depends(owner)):
     role = resolve_role(role)
@@ -50,7 +101,14 @@ def file(path: str, session_id: str, role: str, user=Depends(owner)):
     if mode() == "sovereign":
         from ..storage.audit import clean
 
-        content = clean((DEPOT / path).read_text())
+        if path.lower().endswith(".pdf"):
+            from brique3_rag.pdf_search import pages
+            try:
+                content = clean("\n".join(pages(DEPOT / path)))
+            except Exception as exc:
+                raise HTTPException(422, "PDF unavailable") from exc
+        else:
+            content = clean((DEPOT / path).read_text())
     else:
         content = (
             edit[0]

@@ -38,9 +38,11 @@ class Chat(BaseModel):
     session_id: str
     role: str
     question: str = Field(min_length=1, max_length=8000)
-    language: Literal["en", "fr", "darija"] = "en"
+    language: Literal["en", "fr", "darija", "ar"] = "en"
     type_demande: Intent | None = None
     model: str | None = Field(default=None, max_length=100)
+    temperature: float | None = Field(default=None, ge=0.0, le=2.0)
+    top_p: float | None = Field(default=None, ge=0.05, le=1.0)
     max_tokens: int | None = Field(default=None, ge=64, le=4096)
     allow_external_free_text: bool = False
 
@@ -60,6 +62,10 @@ async def update_memory(p, row, rev, q, result):
     metrics = getattr(state, "metrics", None) if state is not None else None
     try:
         summary = await p.summarize(row["summary"], q, result["reponse"])
+        from brique5_sec_eval.content_policy import output_issue
+        if output_issue(summary, row["role"]):
+            log(row["user_id"], row["role"], "summary_withheld", {})
+            return
         save_summary(row["id"], rev, clean(summary)[:2400])
         if metrics is not None and active_mode:
             metrics.summary_outcomes_total.labels(mode=active_mode, outcome="ok").inc()

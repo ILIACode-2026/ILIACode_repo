@@ -31,6 +31,8 @@ def resolve_policy(
     active_mode: str,
     *,
     model_name: str,
+    requested_temperature: float | None = None,
+    requested_top_p: float | None = None,
     requested_max_tokens: int | None = None,
     configured_max_tokens: int | None = None,
 ) -> dict:
@@ -38,6 +40,12 @@ def resolve_policy(
     detected_intent = detecter_type(question)
     resolved_intent = requested_intent or detected_intent
     resolved_params = dict(parameters(resolved_intent))
+    if requested_temperature is not None:
+        resolved_params["temperature"] = round(float(requested_temperature), 2)
+    if requested_top_p is not None:
+        resolved_params["top_p"] = round(float(requested_top_p), 2)
+    if requested_max_tokens is not None:
+        resolved_params["max_tokens"] = int(requested_max_tokens)
     generation_profile = {
         "mock": None,
         "api_demo": resolved_intent,

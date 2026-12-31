@@ -1,11 +1,12 @@
 export type Role = "dev" | "testeur" | "stagiaire" | "admin";
-export type Language = "en" | "fr" | "darija";
+export type Language = "en" | "fr" | "darija" | "ar";
+export type SamplingParams = {
+  temperature: number;
+  top_p: number;
+  max_tokens: number;
+};
 export type Page =
-  | "Chat"
-  | "Repository"
-  | "Evaluation"
-  | "Security"
-  | "Settings";
+  "Chat" | "Repository" | "Evaluation" | "Security" | "Settings";
 
 export type ApiDemoInfo = {
   authorized: boolean;
@@ -36,16 +37,64 @@ export type ProviderCheck = {
   http_status: number | null;
 };
 
+export type SourcePassage = {
+  id: string;
+  source: string;
+  lignes: [number, number];
+  texte: string;
+  score_rrf?: number;
+  score_bm25?: number;
+  score_chroma?: number;
+  kind?: "code" | "doc" | "pdf";
+};
+export type ToolActivity = {
+  nom: string;
+  statut: string;
+  kind?: string;
+  detail?: string;
+  target?: string;
+  step?: number;
+  duration_ms?: number;
+};
+export type Readiness = {
+  ready: boolean;
+  mode: string;
+  capabilities: {
+    inference: string;
+    rag_index: string;
+    guard: string;
+  };
+  rag_index: string;
+  breakers: Record<string, string>;
+};
+export type AclMatrix = {
+  source: string;
+  roles: string[];
+  folders: string[];
+  matrix: Record<string, string[]>;
+};
 export type Session = { id: string; title: string };
 export type Diff = { path: string; original: string; proposed: string };
 export type Result = {
+  security?: {
+    input: string;
+    output: string;
+    category: string | null;
+    detector: string;
+    checked: number;
+    withheld: number;
+  };
   reponse: string;
   sources: string[];
+  passages?: SourcePassage[];
+  citations?: string[];
+  request_id?: string;
   diff_propose: Diff | null;
   verdict_securite: string;
-  outils_utilises: { nom: string; statut: string }[];
+  outils_utilises: ToolActivity[];
   type_demande_detecte: string;
   mode?: string;
+  parameters?: SamplingParams;
 };
 export type Turn = { question: string; result: Result };
 export type History = Session & { summary: string; turns: Turn[] };
@@ -71,7 +120,23 @@ export type Security = {
   total_audit_events?: number;
   canary: boolean | null;
   choices: string[];
-  scenarios: { id: number; verdict: string }[];
+  detector: string;
+  guard_report: {
+    matched: number;
+    missed: number;
+    false_positives: number;
+    created: string;
+    detector: string;
+    context_filter_passed: boolean;
+    canary_filter_passed: boolean;
+  } | null;
+  scenarios: {
+    id: number;
+    verdict: string;
+    expected: string;
+    language: string;
+    category: string | null;
+  }[];
   report: unknown;
 };
 export type Audit = {
@@ -85,6 +150,13 @@ export type Verdict = {
   raison: string;
   category: string;
   simulated: boolean;
+};
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  role: Role;
+  created: string;
 };
 export type Source = { path: string; content: string };
 
@@ -134,6 +206,10 @@ export function workspace(role: Role, sid = "") {
   return {
     identity: () => request("identity", {}, "POST"),
     status: () => request<Status>("status"),
+    ready: () =>
+      fetch(url("ready"), { cache: "no-store" }).then(
+        (r) => r.json() as Promise<Readiness>,
+      ),
     checkProvider: () => request<ProviderCheck>("provider/check"),
     sessions: () => request<Session[]>("sessions", { role }),
     create: () => request<Session>("sessions", { role }, "POST"),
@@ -144,6 +220,8 @@ export function workspace(role: Role, sid = "") {
     memory: () => request<{ resume: string }>("memory/me/" + role, scope),
     reset: () => request("memory/me/" + role, scope, "DELETE"),
     tree: () => request<string[]>("repo/tree", { role }),
+    acl: () => request<AclMatrix>("repo/acl"),
+    pdf: (path: string) => url("repo/pdf", { ...scope, path }),
     file: (path: string) => request<Source>("repo/file", { ...scope, path }),
     apply: () => request("repo/apply", scope, "POST", { confirmed: true }),
     edit: (path: string, original: string, content: string) =>
@@ -161,6 +239,9 @@ export function workspace(role: Role, sid = "") {
       ),
     evaluation: () => request<Evaluation>("metrics/eval", { role }),
     security: () => request<Security>("metrics/security", { role }),
+    users: () => request<User[]>("users", { role }),
+    addUser: (name: string, email: string) =>
+      request<User>("users", { role }, "POST", { name, email }),
     logs: () => request<Audit[]>("audit/logs", { role }),
     demo: (scenario: string) =>
       request<Verdict>("redteam/run", {}, "POST", { scenario, role }),

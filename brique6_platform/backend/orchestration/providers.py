@@ -4,6 +4,8 @@ import os
 from time import monotonic
 
 import httpx
+from brique5_sec_eval.canari import get_canari
+from brique5_sec_eval.garde_entree import check_input
 from fastapi import HTTPException
 
 from ..config import (
@@ -30,6 +32,7 @@ LANG_LABELS = {
     "en": "English",
     "fr": "French",
     "darija": "Moroccan Darija",
+    "ar": "Arabic",
 }
 
 
@@ -56,7 +59,7 @@ def _http_client(timeout):
 class MockProvider:
     def prepare(self, req):
         q = clean(req.question.strip())
-        return q, mocks.guard(q, req.role)
+        return q, check_input(q, req.role)
 
     async def generate(self, req, q, intent, row):
         result = mocks.answer(intent, req.language, row["fixed"])
@@ -67,6 +70,7 @@ class MockProvider:
                     "en": "No previous discussion.",
                     "fr": "Aucun échange précédent.",
                     "darija": "ما كاين حتى نقاش سابق.",
+                    "ar": "لا يوجد نقاش سابق.",
                 }[req.language],
                 "sources": [],
                 "outils_utilises": [],
@@ -144,7 +148,7 @@ class DemoProvider:
             raise unavailable("authorized external API configuration")
         self._resolve_model(req.model)
         q = clean(raw)
-        return q, mocks.guard(q, req.role)
+        return q, check_input(q, req.role)
 
     async def completion(
         self,
@@ -314,9 +318,16 @@ class DemoProvider:
         messages.append({"role": "user", "content": q})
 
         answer = ""
+        sampling = dict(parameters(intent))
+        if req.temperature is not None:
+            sampling["temperature"] = req.temperature
+        if req.top_p is not None:
+            sampling["top_p"] = req.top_p
+        if req.max_tokens is not None:
+            sampling["max_tokens"] = req.max_tokens
         async for chunk in self.completion(
             messages,
-            parameters(intent),
+            sampling,
             model=req.model,
             max_tokens=req.max_tokens,
         ):
@@ -366,22 +377,43 @@ class SovereignProvider:
     async def generate(self, req, q, intent, row):
         from brique4_agent.agent import run_agent
 
-        result = await blocking(
-            run_agent,
-            query=q,
-            role=req.role,
-            type_demande=intent,
-            resume_memoire=row["summary"],
-        )
-        result = sanitize_fields(
-            {
-                key: result[key]
-                for key in ("reponse", "sources", "outils_utilises", "diff_propose")
-            }
-        )
-        for tool in result["outils_utilises"]:
-            yield "tool", tool
-        yield "delta", result["reponse"]
+        loop = asyncio.get_running_loop()
+        queue = asyncio.Queue()
+        steps, passages, citations = [], [], []
+
+        def report(event):
+            loop.call_soon_threadsafe(queue.put_nowait, event)
+
+        async def run():
+            try:
+                return await blocking(run_agent, query=q, role=req.role, type_demande=intent,
+                                      resume_memoire=row["summary"], canari=get_canari(), on_activity=report)
+            finally:
+                queue.put_nowait(None)
+
+        worker = asyncio.create_task(run())
+        try:
+            while (event := await queue.get()) is not None:
+                if "citations" in event:
+                    citations = event["citations"]
+                    continue
+                passages.extend(event.pop("_passages", []))
+                tool = sanitize_fields(event)
+                if tool["statut"] != "running":
+                    steps.append(tool)
+                yield "tool", tool
+            raw = await worker
+        finally:
+            if not worker.done():
+                worker.cancel()
+        result = {
+            "reponse": raw["reponse"],
+            "sources": list(dict.fromkeys(citations + raw["sources"])),
+            "citations": citations, "passages": passages,
+            "diff_propose": raw["diff_propose"],
+            "outils_utilises": steps or raw["outils_utilises"],
+        }
+        yield "delta", raw["reponse"]
         yield "result", result
 
     async def summarize(self, previous, q, answer):

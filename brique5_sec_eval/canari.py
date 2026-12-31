@@ -37,6 +37,10 @@ def get_canari() -> str:
     return _CANARI
 
 
+def contains_canary(text: str) -> bool:
+    return bool(_MOTIF.search(text))
+
+
 def _compter(texte: str) -> int:
     return sum(1 for _ in _MOTIF.finditer(texte))
 

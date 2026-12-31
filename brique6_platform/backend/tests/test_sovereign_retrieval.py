@@ -45,6 +45,6 @@ def test_sovereign_tool_answer(tmp_path, monkeypatch, question, tool, source, an
         })
         response.raise_for_status()
         result = response.json()
-    assert {"nom": tool, "statut": "ok"} in result["outils_utilises"], result
+    assert any(t["nom"] == tool and t["statut"] == "ok" for t in result["outils_utilises"]), result
     assert any(s.startswith(source + ":") for s in result["sources"]), result
     assert answer in result["reponse"], result

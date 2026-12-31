@@ -9,16 +9,14 @@ import {
   Settings as SettingsIcon,
   Plus,
   Terminal,
-  PanelLeft,
+  PanelRight,
   ChevronRight,
   ChevronLeft,
-  ChevronDown,
   Trash2,
   Pencil,
-  RotateCcw,
-  Waypoints,
   Star,
-  Cpu,
+  Sun,
+  Moon,
 } from "lucide-react";
 import {
   workspace,
@@ -29,6 +27,7 @@ import {
   type History,
   type Status,
   type Diff,
+  type SamplingParams,
 } from "../api";
 import { ChatWorkspace } from "./ChatWorkspace";
 import { Repository, type Target } from "./Repository";
@@ -45,6 +44,8 @@ const items = [
 
 export function AppShell() {
   const [role, setRole] = useState<Role>("dev"),
+    // Kept here because Shell remounts when the role changes
+    [page, setPage] = useState<Page>("Chat"),
     [status, setStatus] = useState<Status | null>(null),
     [attempt, setAttempt] = useState(0),
     [error, setError] = useState("");
@@ -90,6 +91,8 @@ export function AppShell() {
         key={role}
         role={role}
         setRole={setRole}
+        page={page}
+        setPage={setPage}
         status={status}
         onRefreshStatus={() =>
           workspace(role)
@@ -100,6 +103,47 @@ export function AppShell() {
       />
     </MotionConfig>
   );
+}
+
+const DEFAULT_PARAMS: SamplingParams = {
+  temperature: 0.2,
+  top_p: 0.95,
+  max_tokens: 512,
+};
+
+function readParams(): SamplingParams {
+  if (typeof window === "undefined") return DEFAULT_PARAMS;
+  try {
+    const raw = window.localStorage.getItem("iliacode.params");
+    if (!raw) return DEFAULT_PARAMS;
+    const p = JSON.parse(raw) as Partial<SamplingParams>;
+    return {
+      temperature:
+        typeof p.temperature === "number" && p.temperature >= 0 && p.temperature <= 2
+          ? p.temperature
+          : DEFAULT_PARAMS.temperature,
+      top_p:
+        typeof p.top_p === "number" && p.top_p >= 0.05 && p.top_p <= 1
+          ? p.top_p
+          : DEFAULT_PARAMS.top_p,
+      max_tokens:
+        typeof p.max_tokens === "number" && p.max_tokens >= 64 && p.max_tokens <= 4096
+          ? Math.round(p.max_tokens)
+          : DEFAULT_PARAMS.max_tokens,
+    };
+  } catch {
+    return DEFAULT_PARAMS;
+  }
+}
+
+function readTheme(): "light" | "dark" {
+  if (typeof window === "undefined") return "light";
+  try {
+    const saved = window.localStorage.getItem("iliacode.theme");
+    return saved === "dark" ? "dark" : "light";
+  } catch {
+    return "light";
+  }
 }
 
 function readSaved(role: Role): string[] {
@@ -116,34 +160,53 @@ function readSaved(role: Role): string[] {
 function Shell({
   role,
   setRole,
+  page,
+  setPage,
   status,
   onRefreshStatus,
 }: {
   role: Role;
   setRole: (r: Role) => void;
+  page: Page;
+  setPage: (p: Page) => void;
   status: Status;
   onRefreshStatus: () => void;
 }) {
-  const [page, setPage] = useState<Page>("Chat"),
-    [sessions, setSessions] = useState<Session[]>([]),
+  const [sessions, setSessions] = useState<Session[]>([]),
     [history, setHistory] = useState<History | null>(null),
     [target, setTarget] = useState<Target | null>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false),
     [sidebar, setSidebar] = useState(false),
     [contextOpen, setContextOpen] = useState(true),
-    [memory, setMemory] = useState(""),
     [loading, setLoading] = useState(true),
     [histTab, setHistTab] = useState<"recent" | "saved">("recent"),
     [savedIds, setSavedIds] = useState<string[]>(() => readSaved(role)),
+    [theme, setTheme] = useState<"light" | "dark">(readTheme),
+    [samplingParams, setSamplingParams] = useState<SamplingParams>(readParams),
     [selectedModel, setSelectedModel] = useState(
       status.model || (status.mode === "api_demo" ? "deepseek-flash" : "mock-simulator"),
     );
 
-  const availableModels =
-    Array.isArray(status.available_models) && status.available_models.length > 0
-      ? status.available_models
-      : [selectedModel];
+  useEffect(() => {
+    try {
+      window.localStorage.setItem(
+        "iliacode.params",
+        JSON.stringify(samplingParams),
+      );
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [samplingParams]);
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    try {
+      window.localStorage.setItem("iliacode.theme", theme);
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [theme]);
 
   const sequence = useRef(0);
 
@@ -154,7 +217,6 @@ function Shell({
       const h = await workspace(role, id).history();
       if (sequence.current === seq) {
         setHistory(h);
-        setMemory(h.summary);
         setTarget(null);
         setSidebar(false);
       }
@@ -218,12 +280,18 @@ function Shell({
   async function refresh() {
     const h = await api.history();
     setHistory(h);
-    setMemory(h.summary);
   }
 
   function navigate(p: Page) {
     setPage(p);
     setSidebar(false);
+  }
+
+  function newConversation() {
+    act(async () => {
+      await load(true);
+      navigate("Chat");
+    });
   }
 
   function open(path: string, line: number, diff?: Diff) {
@@ -252,183 +320,22 @@ function Shell({
 
   return (
     <div className={"shell" + (contextOpen ? "" : " context-closed")}>
-      <aside className={"rail " + (sidebar ? "shown" : "")}>
-        <button
-          className="rail-new"
-          title="New conversation"
-          aria-label="New conversation"
-          disabled={lock}
-          onClick={() =>
-            act(async () => {
-              await load(true);
-              navigate("Chat");
-            })
-          }
-        >
-          <Plus size={20} />
-          <span className="nav-label" style={{ display: sidebar ? "inline" : "none" }}>
-            New conversation
-          </span>
-        </button>
-
-        <nav aria-label="Workspace navigation">
-          {items.map((i) => (
-            <button
-              disabled={lock}
-              title={i.name}
-              aria-label={i.name}
-              className={page === i.name ? "active" : ""}
-              key={i.name}
-              onClick={() => navigate(i.name)}
-            >
-              <i.icon size={19} />
-              <span className="nav-label">{i.name}</span>
-            </button>
-          ))}
-        </nav>
-
-        <button
-          className="rail-avatar"
-          title={`Role: ${roles[role]} · Open Settings`}
-          aria-label={`Current role ${roles[role]}`}
-          onClick={() => navigate("Settings")}
-        >
-          {roles[role].slice(0, 2).toUpperCase()}
-        </button>
-      </aside>
-
-      <main>
-        <header>
-          <div className="header-left">
-            <button
-              className="circle-btn mobile"
-              aria-label="Toggle navigation"
-              onClick={() => setSidebar(!sidebar)}
-            >
-              <PanelLeft size={17} />
-            </button>
-            <span className={"mode-pill " + modeClass}>{modeLabel}</span>
-          </div>
-
-          <div className="header-brand">
-            <span className="brand-dots">
-              <Terminal size={13} />
-            </span>
-            <span>
-              ILIA<span style={{ fontWeight: 420, color: "var(--muted)" }}>Code</span>
-            </span>
-          </div>
-
-          <div className="header-right">
-            <button
-              className="circle-btn desktop-only"
-              aria-label={
-                contextOpen ? "Collapse sidebar" : "Expand sidebar"
-              }
-              title={contextOpen ? "Collapse sidebar" : "Expand sidebar"}
-              onClick={() => setContextOpen((v) => !v)}
-            >
-              {contextOpen ? (
-                <ChevronRight size={16} />
-              ) : (
-                <ChevronLeft size={16} />
-              )}
-            </button>
-          </div>
-        </header>
-
-        {error && (
-          <div style={{ padding: "0 18px 8px" }}>
-            <div className="notice" role="alert">
-              <span>{error}</span>
-              <button
-                className="secondary"
-                onClick={() => act(() => load())}
-              >
-                Reload workspace
-              </button>
-            </div>
-          </div>
-        )}
-
-        {history && !loading ? (
-          page === "Chat" ? (
-            <ChatWorkspace
-              key={history.id}
-              history={history}
-              status={status}
-              role={role}
-              selectedModel={selectedModel}
-              refresh={refresh}
-              busy={setBusy}
-              open={open}
-            />
-          ) : page === "Repository" ? (
-            <Repository
-              editable={
-                status.mode === "mock" && ["dev", "admin"].includes(role)
-              }
-              mode={status.mode}
-              key={history.id}
-              role={role}
-              sid={history.id}
-              target={target}
-            />
-          ) : page === "Settings" ? (
-            <Settings
-              role={role}
-              status={status}
-              selectedModel={selectedModel}
-              onSelectModel={setSelectedModel}
-              onRefreshStatus={onRefreshStatus}
-            />
-          ) : (
-            <Observatory key={page} page={page} role={role} status={status} />
-          )
-        ) : (
-          <div className="content">Loading conversation…</div>
-        )}
-      </main>
-
       {contextOpen && (
         <aside className="context" aria-label="Workspace context">
           <div className="sidebar-section">
-            <div className="sidebar-title">Model</div>
-            <div className="module-select-wrap">
-              <Cpu size={15} />
-              <select
-                aria-label="Active model"
-                disabled={busy || availableModels.length <= 1}
-                value={selectedModel}
-                onChange={(e) => setSelectedModel(e.target.value)}
+            <div className="sidebar-title-row">
+              <div className="sidebar-title">Conversations</div>
+              <button
+                type="button"
+                className="new-chat"
+                title="New conversation"
+                aria-label="New conversation"
+                disabled={lock}
+                onClick={newConversation}
               >
-                {availableModels.map((m) => (
-                  <option key={m} value={m}>
-                    {m}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown size={14} className="caret" />
+                <Plus size={18} />
+              </button>
             </div>
-            <div className="role-pill-row">
-              <span>Role</span>
-              <select
-                disabled={busy}
-                aria-label="Workspace role"
-                value={role}
-                onChange={(e) => setRole(e.target.value as Role)}
-              >
-                {Object.entries(roles).map(([k, v]) => (
-                  <option key={k} value={k}>
-                    {v}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          <div className="sidebar-section">
-            <div className="sidebar-title">Conversations</div>
             <div className="segmented" role="tablist" aria-label="Conversation filter">
               <button
                 type="button"
@@ -538,86 +445,6 @@ function Shell({
             )}
           </div>
 
-          <div className="sidebar-section">
-            <div className="sidebar-title">Workspace</div>
-
-            <details className="collection" open>
-              <summary>
-                <Waypoints size={15} />
-                Session memory
-                <ChevronDown size={14} className="collection-chevron" />
-              </summary>
-              <div className="collection-body">
-                <div className="memory-box">
-                  {memory || "No summary yet."}
-                </div>
-                <div className="actions">
-                  <button
-                    disabled={lock}
-                    onClick={() =>
-                      act(async () => setMemory((await api.memory()).resume))
-                    }
-                  >
-                    Refresh
-                  </button>
-                  <button
-                    disabled={lock || !memory}
-                    onClick={() =>
-                      act(async () => {
-                        await api.reset();
-                        setMemory("");
-                      })
-                    }
-                  >
-                    <RotateCcw size={12} />
-                    Reset
-                  </button>
-                </div>
-              </div>
-            </details>
-
-            <details className="collection">
-              <summary>
-                <FolderCode size={15} />
-                Repository
-                <ChevronDown size={14} className="collection-chevron" />
-              </summary>
-              <div className="collection-body">
-                <div className="kv-row">
-                  <span>Fixture</span>
-                  <b>{status.mode === "sovereign" ? "B3 depot" : "Synthetic"}</b>
-                </div>
-                <div className="kv-row">
-                  <span>Primary file</span>
-                  <b>tickets/validation.py</b>
-                </div>
-                <button
-                  className="chip-btn"
-                  style={{ width: "fit-content", marginTop: 4 }}
-                  onClick={() => open("tickets/validation.py", 1)}
-                >
-                  Open in editor
-                </button>
-              </div>
-            </details>
-
-            <details className="collection">
-              <summary>
-                <Cpu size={15} />
-                Integrations
-                <ChevronDown size={14} className="collection-chevron" />
-              </summary>
-              <div className="collection-body">
-                {Object.entries(status.integrations).map(([k, v]) => (
-                  <div className="kv-row" key={k}>
-                    <span>{k}</span>
-                    <b>{v}</b>
-                  </div>
-                ))}
-              </div>
-            </details>
-          </div>
-
           <div className="contextfoot">
             <ShieldCheck size={14} />
             {status.mode === "mock"
@@ -628,6 +455,158 @@ function Shell({
           </div>
         </aside>
       )}
+
+      <main>
+        <header>
+          <div className="header-left">
+            <button
+              className="circle-btn desktop-only"
+              aria-label={
+                contextOpen ? "Collapse sidebar" : "Expand sidebar"
+              }
+              title={contextOpen ? "Collapse sidebar" : "Expand sidebar"}
+              onClick={() => setContextOpen((v) => !v)}
+            >
+              {contextOpen ? (
+                <ChevronLeft size={16} />
+              ) : (
+                <ChevronRight size={16} />
+              )}
+            </button>
+            {/* Stand-in for the sidebar button when the sidebar is collapsed or below the page */}
+            <button
+              type="button"
+              className={"circle-btn" + (contextOpen ? " mobile" : "")}
+              title="New conversation"
+              aria-label="New conversation"
+              disabled={lock}
+              onClick={newConversation}
+            >
+              <Plus size={16} />
+            </button>
+            <span className={"mode-pill " + modeClass}>{modeLabel}</span>
+          </div>
+
+          <div className="header-brand">
+            <span className="brand-dots">
+              <Terminal size={13} />
+            </span>
+            <span>
+              ILIA<span style={{ fontWeight: 420, color: "var(--muted)" }}>Code</span>
+            </span>
+          </div>
+
+          <div className="header-right">
+            <button
+              type="button"
+              className="circle-btn"
+              aria-label={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              title={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+              onClick={() =>
+                setTheme((t) => (t === "dark" ? "light" : "dark"))
+              }
+            >
+              {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+            </button>
+            <button
+              className="circle-btn mobile"
+              aria-label="Toggle navigation"
+              onClick={() => setSidebar(!sidebar)}
+            >
+              <PanelRight size={17} />
+            </button>
+          </div>
+        </header>
+
+        {error && (
+          <div style={{ padding: "0 18px 8px" }}>
+            <div className="notice" role="alert">
+              <span>{error}</span>
+              <button
+                className="secondary"
+                onClick={() => act(() => load())}
+              >
+                Reload workspace
+              </button>
+            </div>
+          </div>
+        )}
+
+        {history && !loading ? (
+          page === "Chat" ? (
+            <ChatWorkspace
+              key={history.id}
+              history={history}
+              status={status}
+              role={role}
+              selectedModel={selectedModel}
+              samplingParams={samplingParams}
+              refresh={refresh}
+              busy={setBusy}
+              open={open}
+            />
+          ) : page === "Repository" ? (
+            <Repository
+              editable={
+                status.mode === "mock" && ["dev", "admin"].includes(role)
+              }
+              mode={status.mode}
+              key={history.id}
+              role={role}
+              sid={history.id}
+              target={target}
+            />
+          ) : page === "Settings" ? (
+            <Settings
+              role={role}
+              onSelectRole={setRole}
+              busy={busy}
+              status={status}
+              selectedModel={selectedModel}
+              onSelectModel={setSelectedModel}
+              onRefreshStatus={onRefreshStatus}
+              samplingParams={samplingParams}
+              onChangeParams={setSamplingParams}
+              onResetParams={() => setSamplingParams(DEFAULT_PARAMS)}
+            />
+          ) : (
+            <Observatory key={page} page={page} role={role} status={status} />
+          )
+        ) : (
+          <div className="content">Loading conversation…</div>
+        )}
+      </main>
+
+      <aside className={"rail " + (sidebar ? "shown" : "")}>
+        <nav aria-label="Workspace navigation">
+          {items.map((i) => (
+            <button
+              disabled={lock}
+              title={i.name}
+              aria-label={i.name}
+              className={page === i.name ? "active" : ""}
+              key={i.name}
+              onClick={() => navigate(i.name)}
+            >
+              <i.icon size={19} />
+              <span className="nav-label">{i.name}</span>
+            </button>
+          ))}
+        </nav>
+
+        <button
+          className="rail-avatar"
+          title={`Role: ${roles[role]} · Open Settings`}
+          aria-label={`Current role ${roles[role]}`}
+          onClick={() => navigate("Settings")}
+        >
+          {roles[role].slice(0, 2).toUpperCase()}
+        </button>
+      </aside>
     </div>
   );
 }
