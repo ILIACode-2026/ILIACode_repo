@@ -6,9 +6,7 @@ from time import monotonic
 import httpx
 from fastapi import HTTPException
 
-from . import mocks
-from .audit import clean, sanitize_fields
-from .config import (
+from ..config import (
     SETTINGS,
     allowed_demo_models,
     api_configured,
@@ -21,10 +19,12 @@ from .config import (
     models_url,
     unavailable,
 )
-from .request_context import resources
-from .resilience import blocking, retry_idempotent_read
+from ..operations.request_context import resources
+from ..operations.resilience import blocking, retry_idempotent_read
+from ..operations.technical_logging import record, request_id
+from ..storage.audit import clean, sanitize_fields
+from . import mocks
 from .router_intention import parameters
-from .technical_logging import record, request_id
 
 LANG_LABELS = {
     "en": "English",

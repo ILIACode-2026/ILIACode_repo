@@ -5,13 +5,13 @@ from time import monotonic
 
 from fastapi import HTTPException
 
-from .audit import clean
-from .config import api_max_tokens, api_model, mode, resolve_role
-from .memory_manager import database, persist, session
+from ..config import api_max_tokens, api_model, mode, resolve_role
+from ..operations.request_context import resources
+from ..operations.technical_logging import ingress, record, request_id
+from ..storage.audit import clean
+from ..storage.memory_manager import database, persist, session
 from .orchestrateur import Chat, provider, update_memory
-from .request_context import resources
 from .router_intention import resolve_policy
-from .technical_logging import ingress, record, request_id
 
 
 def _recent_turns(db, sid: str, limit: int = 4) -> list[dict]:

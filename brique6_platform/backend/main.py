@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from . import mocks, routes_chat, routes_memory, routes_metrics, routes_repo
+from .api import routes_chat, routes_memory, routes_metrics, routes_repo
 from .config import (
     ROOT,
     allowed_demo_models,
@@ -22,9 +22,10 @@ from .config import (
     mode,
     models_url,
 )
-from .orchestrateur import DemoProvider
-from .request_context import RequestContext
-from .runtime import lifespan
+from .operations.request_context import RequestContext
+from .operations.runtime import lifespan
+from .orchestration import mocks
+from .orchestration.orchestrateur import DemoProvider
 
 app = FastAPI(lifespan=lifespan, title="ILIACode Platform", version="1.0")
 

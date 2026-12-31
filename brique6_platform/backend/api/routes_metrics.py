@@ -5,10 +5,10 @@ from collections import Counter
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from . import mocks
-from .audit import canary_status, log
-from .config import ROOT, api_model, api_url, mode, resolve_role, unavailable
-from .memory_manager import database
+from ..config import ROOT, api_model, api_url, mode, resolve_role, unavailable
+from ..orchestration import mocks
+from ..storage.audit import canary_status, log
+from ..storage.memory_manager import database
 from .routes_memory import owner
 
 router = APIRouter(prefix="/api")

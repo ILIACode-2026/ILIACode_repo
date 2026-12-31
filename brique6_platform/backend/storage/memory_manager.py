@@ -7,12 +7,12 @@ from uuid import uuid4
 
 from fastapi import HTTPException
 
-from .config import mode
+from ..config import BACKEND_DIR, mode
 
 
 @contextmanager
 def database():
-    root = Path(os.getenv("B6_DATA_DIR", Path(__file__).parent / "logs")) / mode()
+    root = Path(os.getenv("B6_DATA_DIR", BACKEND_DIR / "logs")) / mode()
     root.mkdir(parents=True, exist_ok=True, mode=0o700)
     db = sqlite3.connect(root / "platform.sqlite3", timeout=10)
     db.row_factory = sqlite3.Row

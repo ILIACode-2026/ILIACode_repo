@@ -5,11 +5,11 @@ from contextlib import aclosing
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from fastapi.responses import StreamingResponse
 
-from .audit import clean
-from .chat_service import prepare_chat
-from .config import mode
-from .orchestrateur import Chat, provider, update_memory
-from .resilience import bounded_chat
+from ..config import mode
+from ..operations.resilience import bounded_chat
+from ..orchestration.chat_service import prepare_chat
+from ..orchestration.orchestrateur import Chat, provider, update_memory
+from ..storage.audit import clean
 from .routes_memory import owner
 
 router = APIRouter(prefix="/api/chat")
