@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from . import mocks
 from .audit import canary_status, log
-from .config import ROOT, Role, api_model, api_url, mode, resolve_role, unavailable
+from .config import ROOT, api_model, api_url, mode, resolve_role, unavailable
 from .memory_manager import database
 from .routes_memory import owner
 

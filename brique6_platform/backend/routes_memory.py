@@ -5,7 +5,7 @@ from secrets import token_hex
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .config import Role, resolve_role
+from .config import resolve_role
 from .memory_manager import create, database, session
 
 router = APIRouter(prefix="/api")
@@ -18,7 +18,7 @@ def owner(ilia_user: str | None = Cookie(default=None)):
     try:
         bytes.fromhex(ilia_user)
     except ValueError:
-        raise HTTPException(401, "Initialize the local workspace")
+        raise HTTPException(401, "Initialize the local workspace") from None
     return sha256(ilia_user.encode()).hexdigest()
 
 

@@ -450,6 +450,10 @@ def test_edit_with_revision(client):
 def test_incomplete_integrations(client, monkeypatch, mode):
     monkeypatch.setenv("AI_MODE", mode)
     monkeypatch.delenv("B6_EXTERNAL_AUTHORIZED", raising=False)
+    if mode == "sovereign":
+        import sys
+
+        monkeypatch.setitem(sys.modules, "brique4_agent.agent", None)
     scope = conversation(client)
     assert (
         client.post(
@@ -486,7 +490,7 @@ def test_external_adapter_with_local_double(client, monkeypatch):
     monkeypatch.setattr(
         orchestrateur.httpx,
         "AsyncClient",
-        lambda **kw: cls(transport=httpx.MockTransport(complete), **kw),
+        lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(complete)})),
     )
     for key, val in {
         "AI_MODE": "api_demo",
@@ -693,7 +697,7 @@ def test_deepseek_ignores_reasoning_content_and_opt_in_free_text(client, monkeyp
     monkeypatch.setattr(
         orchestrateur.httpx,
         "AsyncClient",
-        lambda **kw: cls(transport=httpx.MockTransport(complete), **kw),
+        lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(complete)})),
     )
     for key, val in {
         "AI_MODE": "api_demo",
@@ -774,7 +778,7 @@ def test_deepseek_error_mapping(
     monkeypatch.setattr(
         orchestrateur.httpx,
         "AsyncClient",
-        lambda **kw: cls(transport=httpx.MockTransport(fail), **kw),
+        lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(fail)})),
     )
     for key, val in {
         "AI_MODE": "api_demo",
@@ -806,7 +810,7 @@ def test_deepseek_timeout_and_provider_check(client, monkeypatch):
     monkeypatch.setattr(
         orchestrateur.httpx,
         "AsyncClient",
-        lambda **kw: cls(transport=httpx.MockTransport(timeout_transport), **kw),
+        lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(timeout_transport)})),
     )
     for key, val in {
         "AI_MODE": "api_demo",
