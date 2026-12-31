@@ -6,7 +6,7 @@
 | 03–11 | Playwright API + pytest | `mock_matrix.spec.ts`, `test_orchestration.py` | Implémenté | Identité 401, rôle 403, session 404, bornes 8000/8001 et `max_tokens` 63/4097 |
 | 12–19 | Playwright API + pytest | `mock_matrix.spec.ts`, `test_orchestration.py` | Implémenté | FR/EN/Darija/Arabizi (`jereb`), priorité, intention forcée, schéma JSON |
 | 20–21, 23 | Playwright API + pytest | `mock_matrix.spec.ts`, `test_api.py` | Implémenté | `text/event-stream`, ordre `meta → done` unique, assemblage |
-| 22, 24–25 | Playwright API + pytest | `upstream_matrix.spec.ts`, `test_orchestration.py` | Implémenté | Barrière de progression SSE, frames fragmentées, UTF-8 arabe coupé |
+| 22, 24–25 | Playwright API + pytest | `upstream_matrix.spec.ts`, `test_orchestration.py` | Implémenté | Barrière SSE : aucun texte avant la revue de sortie, frames fragmentées, UTF-8 arabe coupé |
 | 26–27 | pytest | `test_api.py` (`test_real_guard_and_canary`, `test_incomplete_integrations`) | Implémenté | Verdict `BLOCKED` et refus `503` sur verdict invalide |
 | 28–36 | Playwright API + pytest | `upstream_matrix.spec.ts`, `test_api.py`, `test_orchestration.py` | Implémenté | Opt-in externe, modèle, plafond `max_tokens`, `reasoning_content` masqué, 401/429/504, EOF partiel sans `done` |
 | 37–41 | pytest (doubles) | `test_api.py`, `test_sovereign_retrieval.py` | Partiel (B3/B4) | Contrats vérifiés par doubles locaux ; exécution réelle dépend de B3/B4 |

@@ -73,10 +73,11 @@ test.describe("B6 Controlled Upstream Matrix (IDs 22, 24-25, 28-36, 44, 46, 49-5
     upstream.setMode("ok");
   });
 
-  test("22: barrier proves progressive SSE delivery before second chunk", async () => {
+  test("22: barrier proves no answer text is released before the output review", async () => {
     upstream.setMode("barrier");
     const ctx = await createIdentitySession(backendUrl, "dev");
-    let sawFirst = false;
+    const events: string[] = [];
+    const firstChunk = upstream.waitFirstChunk();
     const streamPromise = readSseStream(`${backendUrl}/api/chat/stream`, {
       headers: { "Content-Type": "application/json", Cookie: ctx.cookie },
       body: JSON.stringify({
@@ -84,15 +85,17 @@ test.describe("B6 Controlled Upstream Matrix (IDs 22, 24-25, 28-36, 44, 46, 49-5
         session_id: ctx.sessionId,
         question: "Fix the zero-amount validation bug.",
       }),
-      onFrame: (f) => {
-        if (f.event === "delta" && String(f.data).includes("First")) {
-          sawFirst = true;
-          upstream.releaseBarrier();
-        }
-      },
+      onFrame: (f) => events.push(f.event),
     });
+    await firstChunk;
+    // Leave time for an unreviewed fragment to leak while the answer is incomplete.
+    await new Promise((r) => setTimeout(r, 500));
+    expect(events).toContain("meta");
+    expect(events).not.toContain("delta");
+    upstream.releaseBarrier();
     const sse = await streamPromise;
-    expect(sawFirst).toBe(true);
+    const deltas = sse.frames.filter((f) => f.event === "delta");
+    expect(deltas.map((f) => f.data)).toEqual(["First Second"]);
     expect(sse.frames.some((f) => f.event === "done")).toBe(true);
   });
 

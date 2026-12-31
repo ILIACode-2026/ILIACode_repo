@@ -13,3 +13,5 @@ rank-bm25
 sentence-transformers
 transformers
 ruff
+pypdf>=6,<8
+jsonschema>=4,<5
