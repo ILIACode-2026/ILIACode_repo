@@ -5,8 +5,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ..main import app
-from ..mocks import PROMPTS, SOURCE
-from ..router_intention import detecter_type, parameters
+from ..orchestration.mocks import PROMPTS, SOURCE
+from ..orchestration.router_intention import detecter_type, parameters
 
 
 @pytest.fixture
@@ -33,8 +33,8 @@ def test_local_identity_missing_or_invalid():
 
 # Vérifie qu'un événement d'audit est écrit dans SQLite avec son détail assaini.
 def test_audit_log_records_event(tmp_path, monkeypatch):
-    from ..audit import log
-    from ..memory_manager import database
+    from ..storage.audit import log
+    from ..storage.memory_manager import database
 
     monkeypatch.setenv("B6_DATA_DIR", str(tmp_path))
     log("owner-step5", "dev", "step5_event", {"path": "docs/rules.md"})
@@ -54,8 +54,8 @@ def test_audit_log_records_event(tmp_path, monkeypatch):
 def test_audit_masks_fake_secret_and_canary(tmp_path, monkeypatch):
     from brique5_sec_eval.canari import get_canari
 
-    from ..audit import log
-    from ..memory_manager import database
+    from ..storage.audit import log
+    from ..storage.memory_manager import database
 
     monkeypatch.setenv("B6_DATA_DIR", str(tmp_path))
     fake_secret = "sk-FAKE_TEST_KEY_SHOULD_NEVER_APPEAR_12345"
@@ -153,8 +153,8 @@ def test_memory_summary_is_scheduled_after_chat_result(client, monkeypatch):
 
     from fastapi import BackgroundTasks
 
-    from .. import routes_chat
-    from ..orchestrateur import Chat
+    from ..api import routes_chat
+    from ..orchestration.orchestrateur import Chat
 
     scope = conversation(client)
     owner_id = sha256(client.cookies.get("ilia_user").encode()).hexdigest()
@@ -219,7 +219,7 @@ def test_memory_reset_clears_history_and_context(client):
 
 def test_memory_summary_injected_into_next_demo_turn(monkeypatch):
     # Vérifie l'injection du résumé et des derniers tours dans le prompt API Demo.
-    from ..orchestrateur import Chat, DemoProvider, MockProvider
+    from ..orchestration.orchestrateur import Chat, DemoProvider, MockProvider
 
     demo = DemoProvider()
     sent_messages = {}
@@ -275,7 +275,7 @@ def test_memory_reset_rejects_stale_persist(client):
 
     from fastapi import HTTPException
 
-    from ..memory_manager import database, persist, session
+    from ..storage.memory_manager import database, persist, session
 
     scope = conversation(client)
     owner_id = sha256(client.cookies.get("ilia_user").encode()).hexdigest()
@@ -474,7 +474,6 @@ def test_incomplete_integrations(client, monkeypatch, mode):
 def test_external_adapter_with_local_double(client, monkeypatch):
     import httpx
 
-    from .. import orchestrateur
 
     calls = []
 
@@ -488,7 +487,7 @@ def test_external_adapter_with_local_double(client, monkeypatch):
 
     cls = httpx.AsyncClient
     monkeypatch.setattr(
-        orchestrateur.httpx,
+        httpx,
         "AsyncClient",
         lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(complete)})),
     )
@@ -513,7 +512,11 @@ def test_memory_summary_parameters_across_providers(monkeypatch):
     # Vérifie la limite locale mock et les paramètres T=0.1 des deux résumés LLM.
     from brique2_serving import client_vllm
 
-    from ..orchestrateur import DemoProvider, MockProvider, SovereignProvider
+    from ..orchestration.orchestrateur import (
+        DemoProvider,
+        MockProvider,
+        SovereignProvider,
+    )
 
     mock_summary = asyncio.run(
         MockProvider().summarize("P" * 1300, "Q" * 300, "A" * 300)
@@ -558,9 +561,9 @@ def test_memory_summary_parameters_across_providers(monkeypatch):
 def test_real_guard_and_canary(client, monkeypatch):
     from brique5_sec_eval.canari import get_canari
 
-    from ..audit import canary_status
-    from ..memory_manager import database
-    from ..routes_memory import owner
+    from ..api.routes_memory import owner
+    from ..storage.audit import canary_status
+    from ..storage.memory_manager import database
 
     monkeypatch.setenv("AI_MODE", "sovereign")
     resp = client.post(
@@ -678,7 +681,6 @@ def test_deepseek_url_normalization():
 def test_deepseek_ignores_reasoning_content_and_opt_in_free_text(client, monkeypatch):
     import httpx
 
-    from .. import orchestrateur
 
     sent_payloads = []
     secret_key = "sk-FAKE_TEST_KEY_SHOULD_NEVER_APPEAR_12345"
@@ -695,7 +697,7 @@ def test_deepseek_ignores_reasoning_content_and_opt_in_free_text(client, monkeyp
 
     cls = httpx.AsyncClient
     monkeypatch.setattr(
-        orchestrateur.httpx,
+        httpx,
         "AsyncClient",
         lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(complete)})),
     )
@@ -767,7 +769,6 @@ def test_deepseek_error_mapping(
 ):
     import httpx
 
-    from .. import orchestrateur
 
     secret_key = "sk-NEVER_LEAK_THIS_KEY_999"
 
@@ -776,7 +777,7 @@ def test_deepseek_error_mapping(
 
     cls = httpx.AsyncClient
     monkeypatch.setattr(
-        orchestrateur.httpx,
+        httpx,
         "AsyncClient",
         lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(fail)})),
     )
@@ -799,7 +800,6 @@ def test_deepseek_error_mapping(
 def test_deepseek_timeout_and_provider_check(client, monkeypatch):
     import httpx
 
-    from .. import orchestrateur
 
     assert client.get("/api/provider/check").json()["reachable"] is True
 
@@ -808,7 +808,7 @@ def test_deepseek_timeout_and_provider_check(client, monkeypatch):
 
     cls = httpx.AsyncClient
     monkeypatch.setattr(
-        orchestrateur.httpx,
+        httpx,
         "AsyncClient",
         lambda **kw: cls(**(kw | {"transport": httpx.MockTransport(timeout_transport)})),
     )

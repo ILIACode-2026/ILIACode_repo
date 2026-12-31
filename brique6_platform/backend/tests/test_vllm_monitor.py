@@ -4,8 +4,8 @@ import httpx
 import pytest
 from fastapi import HTTPException
 
-from ..resilience import Capacity, bounded_chat
-from ..vllm_monitor import probe
+from ..operations.resilience import Capacity, bounded_chat
+from ..operations.vllm_monitor import probe
 
 
 def test_disconnect_rejects_chat_and_reconnection_restores_catalog():

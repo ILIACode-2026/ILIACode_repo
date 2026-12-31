@@ -1,6 +1,6 @@
 import re
 
-from .config import SETTINGS
+from ..config import SETTINGS
 
 INTENT_RULES = (
     (

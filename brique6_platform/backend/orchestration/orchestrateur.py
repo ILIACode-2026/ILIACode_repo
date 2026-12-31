@@ -1,14 +1,15 @@
 """Orchestration chat : schéma de requête, sélection du provider et mise à jour mémoire."""
 
-import httpx
 from time import monotonic
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from .audit import clean, log
-from .config import Intent, mode
-from .memory_manager import save_summary
+from ..config import Intent, mode
+from ..operations.request_context import resources
+from ..operations.technical_logging import record
+from ..storage.audit import clean, log
+from ..storage.memory_manager import save_summary
 from .providers import (
     LANG_LABELS,
     DemoProvider,
@@ -16,8 +17,6 @@ from .providers import (
     SovereignProvider,
     default_http_client,
 )
-from .request_context import resources
-from .technical_logging import record
 
 # Patchable HTTP client factory (tests monkeypatch orchestrateur._http_client).
 _http_client = default_http_client

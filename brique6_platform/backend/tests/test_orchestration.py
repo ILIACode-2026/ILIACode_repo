@@ -9,9 +9,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 from ..main import app
-from ..mocks import PROMPTS
-from ..resilience import Circuit, retry_idempotent_read
-from ..router_intention import detecter_type, resolve_policy
+from ..operations.resilience import Circuit, retry_idempotent_read
+from ..orchestration.mocks import PROMPTS
+from ..orchestration.router_intention import detecter_type, resolve_policy
 
 
 @pytest.fixture
@@ -111,7 +111,7 @@ def test_validation_boundaries_and_rbac(client):
 
 
 def test_request_id_propagation_and_log_privacy(client, monkeypatch, caplog):
-    from .. import orchestrateur
+    from ..orchestration import orchestrateur
 
     received_headers = {}
     marker = "SYNTH_PRIVATE_MARKER_ZZ998877"
@@ -179,7 +179,7 @@ def test_request_id_propagation_and_log_privacy(client, monkeypatch, caplog):
 
 
 def test_sse_correlation_and_partial_eof(client, monkeypatch):
-    from .. import orchestrateur
+    from ..orchestration import orchestrateur
 
     # Split multibyte Arabic UTF-8 across upstream chunk boundaries and omit [DONE].
     async def partial_stream(self, request):
@@ -331,7 +331,7 @@ def test_retry_idempotent_read_helper():
 
 
 def test_breaker_fast_reject_and_readiness_and_metrics(client, monkeypatch):
-    from .. import orchestrateur
+    from ..orchestration import orchestrateur
 
     calls = [0]
 
@@ -390,8 +390,8 @@ def test_load_circuit_uses_chat_workers_and_recovers(monkeypatch):
 
     from fastapi import HTTPException
 
-    from ..resilience import Capacity
-    from ..technical_metrics import Metrics
+    from ..operations.resilience import Capacity
+    from ..operations.technical_metrics import Metrics
 
     async def scenario():
         monkeypatch.setenv("B6_MAX_ACTIVE", "24")
@@ -427,7 +427,7 @@ def test_security_signal_for_single_refusal(client):
 
 
 def test_invalid_guard_never_generates(client, monkeypatch):
-    from ..orchestrateur import MockProvider
+    from ..orchestration.orchestrateur import MockProvider
 
     monkeypatch.setattr(MockProvider, "prepare", lambda self, req: ("test", {}))
     for endpoint in ("/api/chat", "/api/chat/stream"):

@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager, suppress
 
 import httpx
 
-from .config import mode, models_url
+from ..config import mode, models_url
 from .resilience import Capacity
 from .technical_metrics import Metrics
 from .vllm_monitor import watch

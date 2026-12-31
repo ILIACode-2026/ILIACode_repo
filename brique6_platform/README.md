@@ -7,7 +7,7 @@ Brique 6 delivers the complete ILIACode coding workspace: a FastAPI backend, SQL
 | Mode | Behavior | External data |
 | --- | --- | --- |
 | `mock` *(default)* | Fully local deterministic simulator for EN/FR/Darija chat, chunked SSE, simulated tools, synthetic repository, pytest fixture, and evaluation/security benchmarks. No API key or internet required. | None |
-| `api_demo` | Temporary external inference via **DeepSeek** (or any OpenAI-compatible endpoint) using the existing `DemoProvider` in `backend/orchestrateur.py`. Streams real `delta.content` chunks (never exposing `reasoning_content`). Restricts prompts to synthetic fixtures by default, with an explicit opt-in toggle for sanitized free-text demo chat. | Synthetic fixture + sanitized prompt only (never real org repo files) |
+| `api_demo` | Temporary external inference via **DeepSeek** (or any OpenAI-compatible endpoint) using the existing `DemoProvider` in `backend/orchestration/providers.py`. Streams real `delta.content` chunks (never exposing `reasoning_content`). Restricts prompts to synthetic fixtures by default, with an explicit opt-in toggle for sanitized free-text demo chat. | Synthetic fixture + sanitized prompt only (never real org repo files) |
 | `sovereign` | Full local/Colab pipeline: B1 preprocessing → B5 masking & guard → B6 intent routing & memory → B4 `run_agent` (with B3 RAG and B2 vLLM). Never silently falls back to DeepSeek. | None (data residency depends on vLLM hosting) |
 
 ## Installation

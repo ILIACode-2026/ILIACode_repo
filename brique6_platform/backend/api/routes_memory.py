@@ -5,8 +5,8 @@ from secrets import token_hex
 from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
-from .config import resolve_role
-from .memory_manager import create, database, session
+from ..config import resolve_role
+from ..storage.memory_manager import create, database, session
 
 router = APIRouter(prefix="/api")
 

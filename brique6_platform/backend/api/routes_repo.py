@@ -1,11 +1,11 @@
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, Field
 
-from . import mocks
-from .audit import log
-from .config import ROOT, mode, resolve_role, unavailable
-from .memory_manager import database, record, session
-from .rbac import allowed
+from ..config import ROOT, mode, resolve_role, unavailable
+from ..orchestration import mocks
+from ..rbac import allowed
+from ..storage.audit import log
+from ..storage.memory_manager import database, record, session
 from .routes_memory import owner
 
 router = APIRouter(prefix="/api/repo")
@@ -48,7 +48,7 @@ def file(path: str, session_id: str, role: str, user=Depends(owner)):
             "SELECT content FROM edits WHERE sid=? AND path=?", (session_id, path)
         ).fetchone()
     if mode() == "sovereign":
-        from .audit import clean
+        from ..storage.audit import clean
 
         content = clean((DEPOT / path).read_text())
     else:
