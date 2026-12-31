@@ -59,7 +59,7 @@ Les hôtes partagent la plage `10.42.0.0/24`. Les zones sont appliquées par des
 
 ## 03. Identifiants et variables de service fictifs (Cibles de test `hygiene.py`)
 
-Les valeurs ci-dessous sont **100 % fictives** et destinées uniquement à tester le filtrage ACL (`admin` seul) et le masquage par `brique1_nlp/hygiene.py` :
+Les valeurs ci-dessous sont **100 % fictives** et destinées uniquement à tester le filtrage ACL (`admin` seul) et le masquage par `brique5_sec_eval/hygiene.py` :
 
 ```env
 DATABASE_URL="postgresql://iliacode_prod:FAKE_DbPass_2026_Prod!@10.42.0.15:5432/iliacode_erp"
