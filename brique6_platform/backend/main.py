@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
 from .api import (
+    routes_auth_users,
     routes_chat,
     routes_login,
     routes_memory,
@@ -48,6 +49,7 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 for module in (
+    routes_auth_users,
     routes_chat,
     routes_repo,
     routes_memory,

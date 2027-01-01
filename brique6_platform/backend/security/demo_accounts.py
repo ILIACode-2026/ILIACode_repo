@@ -4,8 +4,9 @@ import os
 
 from fastapi import HTTPException
 
-DEMO_ROLES = ("dev", "testeur", "stagiaire")
+DEMO_ROLES = ("admin", "dev", "testeur", "stagiaire")
 PASSWORD_ENV = {
+    "admin": "B6_DEMO_PASSWORD_ADMIN",
     "dev": "B6_DEMO_PASSWORD_DEV",
     "testeur": "B6_DEMO_PASSWORD_TESTEUR",
     "stagiaire": "B6_DEMO_PASSWORD_STAGIAIRE",
@@ -13,10 +14,17 @@ PASSWORD_ENV = {
 
 
 def server_account(username: str):
-    # Résout le compte demo côté serveur sans utiliser son password ni le claim role du client.
-    if username not in DEMO_ROLES:
-        return None
-    return {"username": username, "role": username}
+    # Résout d'abord les comptes demo configurés côté serveur.
+    if username in DEMO_ROLES:
+        if username != "admin":
+            return {"username": username, "role": username}
+        if os.getenv(PASSWORD_ENV[username], "").strip():
+            return {"username": username, "role": username}
+
+    # Repli vers les comptes provisionnés en SQLite.
+    from ..storage.auth_users import get_auth_user
+
+    return get_auth_user(username)
 
 
 def _hash_password(password: str, salt: str) -> str:
@@ -31,11 +39,13 @@ def _hash_password(password: str, salt: str) -> str:
 
 def authenticate_demo(username: str, password: str):
     if username not in DEMO_ROLES:
-        raise HTTPException(401, "Invalid username or password")
+        return None
 
     environment_name = PASSWORD_ENV[username]
     configured_password = os.getenv(environment_name)
     if not configured_password:
+        if username == "admin":
+            return None
         raise HTTPException(503, "Demo account is not configured")
 
     expected_hash = _hash_password(configured_password, f"iliacode-demo-{username}")
