@@ -6,7 +6,110 @@ export type SamplingParams = {
   max_tokens: number;
 };
 export type Page =
-  "Chat" | "Repository" | "Evaluation" | "Security" | "Settings";
+  | "Chat"
+  | "Repository"
+  | "Evaluation"
+  | "Security"
+  | "Settings"
+  | "Users";
+
+export type AuthMode = "local" | "jwt";
+export const authMode: AuthMode =
+  process.env.NEXT_PUBLIC_B6_AUTH_MODE === "jwt" ? "jwt" : "local";
+
+export type JwtSession = {
+  access_token: string;
+  token_type: "bearer";
+  username: string;
+  role: Role;
+};
+export type CreatedAuthUser = { username: string; role: Role };
+
+const sessionKey = "iliacode.jwt-session";
+export const jwtUnauthorizedEvent = "iliacode:unauthorized";
+export const jwtForbiddenEvent = "iliacode:forbidden";
+let memorySession: JwtSession | null = null;
+
+function isRole(value: unknown): value is Role {
+  return (
+    value === "dev" ||
+    value === "testeur" ||
+    value === "stagiaire" ||
+    value === "admin"
+  );
+}
+
+export function readJwtSession(): JwtSession | null {
+  if (authMode !== "jwt" || typeof window === "undefined") return null;
+  const raw = window.sessionStorage.getItem(sessionKey);
+  if (!raw) return null;
+  try {
+    const session: unknown = JSON.parse(raw);
+    if (
+      typeof session === "object" &&
+      session !== null &&
+      "access_token" in session &&
+      typeof session.access_token === "string" &&
+      session.access_token.length > 0 &&
+      "username" in session &&
+      typeof session.username === "string" &&
+      "role" in session &&
+      isRole(session.role) &&
+      "token_type" in session &&
+      typeof session.token_type === "string" &&
+      session.token_type.toLowerCase() === "bearer"
+    ) {
+      memorySession = {
+        access_token: session.access_token,
+        token_type: "bearer",
+        username: session.username,
+        role: session.role,
+      };
+      return memorySession;
+    }
+  } catch {
+    window.sessionStorage.removeItem(sessionKey);
+    return null;
+  }
+  window.sessionStorage.removeItem(sessionKey);
+  return null;
+}
+
+export function saveJwtSession(session: JwtSession) {
+  if (authMode !== "jwt") return;
+  memorySession = session;
+  window.sessionStorage.setItem(sessionKey, JSON.stringify(session));
+}
+
+export function clearJwtSession() {
+  memorySession = null;
+  if (typeof window !== "undefined") {
+    window.sessionStorage.removeItem(sessionKey);
+  }
+}
+
+export function logoutJwtSession() {
+  clearJwtSession();
+}
+
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError) {
+    if (error.status === 403) return "Access Denied";
+    if (error.status === 503)
+      return "Authentication/service unavailable. Check the server configuration and try again.";
+  }
+  return error instanceof Error ? error.message : String(error);
+}
 
 export type ApiDemoInfo = {
   authorized: boolean;
@@ -175,13 +278,40 @@ function url(path: string, params: Record<string, string> = {}) {
 async function checked(response: Response) {
   if (!response.ok) {
     const error = await response.json().catch(() => null);
-    throw Error(
+    if (authMode === "jwt" && response.status === 401) {
+      clearJwtSession();
+      window.dispatchEvent(new Event(jwtUnauthorizedEvent));
+    }
+    if (authMode === "jwt" && response.status === 403) {
+      window.dispatchEvent(new Event(jwtForbiddenEvent));
+    }
+    throw new ApiError(
       typeof error?.detail === "string"
         ? error.detail
         : "Request failed (" + response.status + ")",
+      response.status,
     );
   }
   return response;
+}
+
+function requestOptions(
+  headers?: HeadersInit,
+  init: RequestInit = {},
+  authenticated = true,
+): RequestInit {
+  const requestHeaders = new Headers(headers);
+  if (authMode === "jwt" && authenticated) {
+    const session = memorySession ?? readJwtSession();
+    if (session?.access_token) {
+      requestHeaders.set("Authorization", "Bearer " + session.access_token);
+    }
+  }
+  return {
+    ...init,
+    credentials: authMode === "jwt" ? "omit" : "same-origin",
+    headers: requestHeaders,
+  };
 }
 
 async function request<T>(
@@ -189,16 +319,62 @@ async function request<T>(
   params: Record<string, string> = {},
   method = "GET",
   body?: unknown,
+  authenticated = true,
 ): Promise<T> {
+  const headers = new Headers(
+    body === undefined ? undefined : { "Content-Type": "application/json" },
+  );
   const res = await checked(
     await fetch(url(path, params), {
+      ...requestOptions(headers, {}, authenticated),
       method,
       cache: "no-store",
-      headers: body ? { "Content-Type": "application/json" } : undefined,
-      body: body ? JSON.stringify(body) : undefined,
+      body: body === undefined ? undefined : JSON.stringify(body),
     }),
   );
   return res.json();
+}
+
+export async function login(
+  username: string,
+  password: string,
+): Promise<JwtSession> {
+  const result = await request<Partial<JwtSession>>(
+    "login",
+    {},
+    "POST",
+    { username, password },
+    false,
+  );
+  if (
+    typeof result.access_token !== "string" ||
+    result.access_token.length === 0 ||
+    typeof result.token_type !== "string" ||
+    result.token_type.toLowerCase() !== "bearer" ||
+    typeof result.username !== "string" ||
+    !isRole(result.role)
+  ) {
+    throw new Error("The login response is invalid");
+  }
+  return {
+    access_token: result.access_token,
+    token_type: "bearer",
+    username: result.username,
+    role: result.role,
+  };
+}
+
+export async function createPdfUrl(
+  path: string,
+  params: Record<string, string>,
+): Promise<string> {
+  const response = await checked(
+    await fetch(url("repo/pdf", { ...params, path }), {
+      ...requestOptions(),
+      cache: "no-store",
+    }),
+  );
+  return URL.createObjectURL(await response.blob());
 }
 
 export function workspace(role: Role, sid = "") {
@@ -206,10 +382,7 @@ export function workspace(role: Role, sid = "") {
   return {
     identity: () => request("identity", {}, "POST"),
     status: () => request<Status>("status"),
-    ready: () =>
-      fetch(url("ready"), { cache: "no-store" }).then(
-        (r) => r.json() as Promise<Readiness>,
-      ),
+    ready: () => request<Readiness>("ready"),
     checkProvider: () => request<ProviderCheck>("provider/check"),
     sessions: () => request<Session[]>("sessions", { role }),
     create: () => request<Session>("sessions", { role }, "POST"),
@@ -242,6 +415,12 @@ export function workspace(role: Role, sid = "") {
     users: () => request<User[]>("users", { role }),
     addUser: (name: string, email: string) =>
       request<User>("users", { role }, "POST", { name, email }),
+    createAuthUser: (body: {
+      username: string;
+      password: string;
+      role: Role;
+    }) =>
+      request<CreatedAuthUser>("auth/users", {}, "POST", body),
     logs: () => request<Audit[]>("audit/logs", { role }),
     demo: (scenario: string) =>
       request<Verdict>("redteam/run", {}, "POST", { scenario, role }),
@@ -255,8 +434,8 @@ export async function stream(
 ) {
   const res = await checked(
     await fetch(url("chat/stream"), {
+      ...requestOptions({ "Content-Type": "application/json" }),
       method: "POST",
-      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       signal,
     }),

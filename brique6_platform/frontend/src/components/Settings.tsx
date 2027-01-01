@@ -22,6 +22,8 @@ import {
 
 export function Settings({
   role,
+  username,
+  jwtMode,
   onSelectRole,
   busy,
   status,
@@ -33,6 +35,8 @@ export function Settings({
   onResetParams,
 }: {
   role: Role;
+  username: string;
+  jwtMode: boolean;
   onSelectRole: (r: Role) => void;
   busy: boolean;
   status: Status;
@@ -168,22 +172,37 @@ export function Settings({
               ))}
             </select>
           </div>
-          <div className="pair">
-            <span>Active demo role</span>
-            <select
-              className="setting-select"
-              aria-label="Workspace role"
-              disabled={busy}
-              value={role}
-              onChange={(e) => onSelectRole(e.target.value as Role)}
-            >
-              {Object.entries(roles).map(([k, v]) => (
-                <option key={k} value={k}>
-                  {v}
-                </option>
-              ))}
-            </select>
-          </div>
+          {jwtMode ? (
+            <>
+              <div className="pair">
+                <span>Authenticated user</span>
+                <b aria-label="Authenticated username">{username}</b>
+              </div>
+              <div className="pair">
+                <span>Authenticated role</span>
+                <span className="badge accent" aria-label="Authenticated role">
+                  {roles[role]}
+                </span>
+              </div>
+            </>
+          ) : (
+            <div className="pair">
+              <span>Active demo role</span>
+              <select
+                className="setting-select"
+                aria-label="Workspace role"
+                disabled={busy}
+                value={role}
+                onChange={(e) => onSelectRole(e.target.value as Role)}
+              >
+                {Object.entries(roles).map(([k, v]) => (
+                  <option key={k} value={k}>
+                    {v}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
         </div>
 
         <div className="card">
@@ -219,7 +238,7 @@ export function Settings({
         </div>
       </div>
 
-      {role === "admin" && <Users />}
+      {!jwtMode && role === "admin" && <Users role={role} />}
 
       <div className="card">
         <div className="param-card-head">
@@ -357,4 +376,3 @@ export function Settings({
     </section>
   );
 }
-

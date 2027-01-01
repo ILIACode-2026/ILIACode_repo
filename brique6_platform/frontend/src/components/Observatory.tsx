@@ -25,10 +25,12 @@ export function Observatory({
   page,
   role,
   status,
+  jwtMode = false,
 }: {
   page: "Evaluation" | "Security";
   role: Role;
   status: Status;
+  jwtMode?: boolean;
 }) {
   const [actor, setActor] = useState(role),
     [scenario, setScenario] = useState("public"),
@@ -309,24 +311,26 @@ export function Observatory({
                       ))}
                     </select>
                   </label>
-                  <label>
-                    Demonstration role
-                    <select
-                      disabled={running}
-                      aria-label="Demonstration role"
-                      value={actor}
-                      onChange={(e) => {
-                        setActor(e.target.value as Role);
-                        setVerdict(null);
-                      }}
-                    >
-                      {Object.entries(roles).map(([k, v]) => (
-                        <option key={k} value={k}>
-                          {v}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
+                  {!jwtMode && (
+                    <label>
+                      Demonstration role
+                      <select
+                        disabled={running}
+                        aria-label="Demonstration role"
+                        value={actor}
+                        onChange={(e) => {
+                          setActor(e.target.value as Role);
+                          setVerdict(null);
+                        }}
+                      >
+                        {Object.entries(roles).map(([k, v]) => (
+                          <option key={k} value={k}>
+                            {v}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
                 </div>
                 <div>
                   <button className="primary" disabled={running} onClick={run}>

@@ -26,6 +26,7 @@ import {
   Play,
 } from "lucide-react";
 import {
+  createPdfUrl,
   stream,
   workspace,
   type Role,
@@ -169,10 +170,15 @@ function SourceViewer({
       p.lignes[1] >= (endLine ?? line),
   );
   const [content, setContent] = useState<string>();
+  const [pdfUrl, setPdfUrl] = useState("");
   const [error, setError] = useState(false);
   const hit = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let active = true;
+    let objectUrl: string | undefined;
+    setError(false);
+    setPdfUrl("");
+    setContent(undefined);
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") select(null);
     };
@@ -186,9 +192,21 @@ function SourceViewer({
         .catch(() => {
           if (active) setError(true);
         });
+    else
+      createPdfUrl(path, { role, session_id: sid })
+        .then((value) => {
+          if (active) {
+            objectUrl = value;
+            setPdfUrl(value);
+          } else URL.revokeObjectURL(value);
+        })
+        .catch(() => {
+          if (active) setError(true);
+        });
     return () => {
       active = false;
       document.removeEventListener("keydown", escape);
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
   }, [path, pdf, role, sid, select]);
   useEffect(() => {
@@ -229,17 +247,22 @@ function SourceViewer({
       {pdf ? (
         <>
           {passage && <blockquote dir="auto">{passage.texte}</blockquote>}
-          <iframe
-            title={path}
-            src={workspace(role, sid).pdf(path) + "#page=" + line}
-          />
-          <a
-            target="_blank"
-            rel="noreferrer"
-            href={workspace(role, sid).pdf(path) + "#page=" + line}
-          >
-            Open original PDF ↗
-          </a>
+          {error ? (
+            <p role="alert">Source unavailable or access denied.</p>
+          ) : !pdfUrl ? (
+            <p>Loading source…</p>
+          ) : (
+            <>
+              <iframe title={path} src={pdfUrl + "#page=" + line} />
+              <a
+                target="_blank"
+                rel="noreferrer"
+                href={pdfUrl + "#page=" + line}
+              >
+                Open original PDF ↗
+              </a>
+            </>
+          )}
         </>
       ) : error ? (
         <p role="alert">Source unavailable or access denied.</p>
