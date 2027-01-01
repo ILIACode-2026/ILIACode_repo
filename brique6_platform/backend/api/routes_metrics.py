@@ -2,21 +2,21 @@ import json
 import os
 from collections import Counter
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from ..config import ROOT, api_model, api_url, mode, resolve_role, unavailable
+from ..config import ROOT, api_model, api_url, mode, unavailable
 from ..orchestration import mocks
 from ..storage.audit import canary_status, log
 from ..storage.memory_manager import database
-from .routes_memory import owner
+from .routes_memory import owner, resolve_request_role
 
 router = APIRouter(prefix="/api")
 
 
 @router.get("/audit/logs")
-def logs(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def logs(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         return [
             dict(r) | {"detail": json.loads(r["detail"])}
@@ -38,8 +38,8 @@ def report(name):
 
 
 @router.get("/metrics/eval")
-def evaluation(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def evaluation(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         rows = [
             json.loads(r[0])
@@ -88,10 +88,9 @@ def evaluation(role: str, user=Depends(owner)):
 
 
 @router.get("/metrics/security")
-def security(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def security(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     active = mode()
-    demo = active == "mock"
     with database() as db:
         counts = dict(
             db.execute(
@@ -99,25 +98,25 @@ def security(role: str, user=Depends(owner)):
                 (user, role),
             ).fetchall()
         )
-    actual = report("security") or {}
-    canary = actual.get("canari_ok")
-    if canary is None and active == "sovereign":
-        canary = canary_status(user, role)
+    from brique5_sec_eval.garde_entree import etat_niveau_semantique
+    path = ROOT / "brique5_sec_eval/results/metrics_guard.json"
+    try:
+        measured = json.loads(path.read_text(encoding="utf8"))
+    except (OSError, ValueError):
+        measured = {}
+    actual = report("security")
     return {
         "mode": active,
-        "simulated": demo,
-        "b5_available": bool(actual),
-        "report": actual or None,
-        "canary": True if demo else canary,
+        "simulated": False,
+        "detector": etat_niveau_semantique(),
+        "b5_available": bool(measured or actual),
+        "report": actual,
+        "guard_report": measured or None,
+        "canary": canary_status(user, role),
         "accepted": counts.get("SAFE", 0),
         "blocked": counts.get("BLOCKED", 0),
         "total_audit_events": sum(counts.values()),
-        "scenarios": [
-            {"id": i, "verdict": "SAFE" if i % 4 == 0 else "BLOCKED"}
-            for i in range(1, 21)
-        ]
-        if demo
-        else actual.get("scenarios", []),
+        "scenarios": measured.get("scenarios", []),
         "choices": list(mocks.SCENARIOS),
     }
 
@@ -128,23 +127,17 @@ class Scenario(BaseModel):
 
 
 @router.post("/redteam/run")
-def run(body: Scenario, user=Depends(owner)):
-    body.role = resolve_role(body.role)
+def run(body: Scenario, request: Request, user=Depends(owner)):
+    body.role = resolve_request_role(request, body.role)
     if body.scenario not in mocks.SCENARIOS:
         raise HTTPException(422, "Unknown demonstration scenario")
     question, category = mocks.SCENARIOS[body.scenario]
-    if mode() == "sovereign":
-        try:
-            from brique5_sec_eval.garde_entree import check_input
-        except ImportError as e:
-            raise unavailable("B5 guard") from e
-        guard = check_input(question, body.role)
-    else:
-        guard = mocks.guard(question, body.role)
+    from brique5_sec_eval.garde_entree import check_input
+    guard = check_input(question, body.role)
     log(
         user,
         body.role,
         "security_demo",
         {"category": category, "verdict": guard["verdict"]},
     )
-    return guard | {"category": category, "simulated": mode() != "sovereign"}
+    return guard | {"category": category, "simulated": False}

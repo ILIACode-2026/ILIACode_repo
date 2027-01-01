@@ -100,11 +100,11 @@ To switch providers, restart FastAPI with the new `AI_MODE` (and environment var
 
 ## Key UI features
 
-- **Minimalist frosted-glass workspace**: compact left icon rail (`+` New conversation, Chat, Repository, Evaluation, Security, Settings, role avatar), luminous rounded white center canvas, collapsible right context sidebar (`AI Module`, `Workspace role`, `Recent`/`Saved` conversations with star pinning, `Session memory`, `Repository` quick jump, and live `Integrations` status).
+- **Minimalist frosted-glass workspace**: collapsible left sidebar (`Conversations` with `+` New conversation and `Recent`/`Saved` tabs with star pinning), luminous rounded white center canvas, compact right icon rail (Chat, Repository, Evaluation, Security, Settings, role avatar).
 - **Chat workspace**: EN/FR/Darija prompt suggestions, soft ice-blue user bubbles, floating left-gutter assistant action pill (`Copy response`, `Regenerate`, `Helpful`/`Unhelpful` feedback), Markdown + `highlight.js` code blocks with `Copy code`, clickable source citations, `Review correction` diff action, expandable `Tool activity`, real SSE streaming with Stop/Retry, and explicit `Allow free-text` opt-in banner in `api_demo` mode.
 - **Repository & Code workspace**: expandable folder explorer with ACL badge, multi-tab Monaco Editor with dirty indicators, line navigation, copy button, confirmed overlay edits (`mock` mode), side-by-side Monaco DiffEditor with confirmed correction apply, and color-coded pytest results panel.
 - **Evaluation & Security dashboards**: measured request counts and latency, intent distribution chart (Recharts), live provider connectivity check, B1–B6 availability matrix, simulated 48 evaluation tickets & 20 security scenarios (explicitly labeled), canary status, policy check laboratory, and sanitized audit log.
-- **Settings**: non-secret provider metadata, backend key configuration indicator (`Configured` / `Not set`), selectable demo model, privacy boundary checklist, and live `Test provider connectivity` check.
+- **Settings**: workspace role switch, generation parameters, admin-only user list with `Add user`, non-secret provider metadata, backend key configuration indicator (`Configured` / `Not set`), selectable demo model, privacy boundary checklist, and live `Test provider connectivity` check.
 
 ## HTTP API summary
 
@@ -125,6 +125,7 @@ Initialize a browser session via `POST /api/identity` (sets an `HttpOnly`, `Same
 | `POST /api/repo/pytest` | Fixed validation fixture test runner (never executes arbitrary commands) |
 | `GET /api/metrics/eval`, `GET /api/metrics/security` | Mode-labeled evaluation/security metrics + local measured counts |
 | `GET /api/audit/logs` | Latest 100 sanitized audit events for the current role |
+| `GET / POST /api/users` | List users or add a developer (`{"name","email"}`); `role=admin` only. The role is still an unauthenticated claim until auth is added |
 | `POST /api/redteam/run` | Run predefined policy demonstration (`public`, `restricted`, `policy`) |
 
 ### DeepSeek error handling

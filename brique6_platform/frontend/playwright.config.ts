@@ -23,7 +23,11 @@ export default defineConfig({
     {
       command: "npm run dev -- --hostname 127.0.0.1 --port 3106",
       url: "http://127.0.0.1:3106",
-      env: { B6_BACKEND_URL: "http://127.0.0.1:8106" },
+      env: {
+        B6_BACKEND_URL: "http://127.0.0.1:8106",
+        NEXT_PUBLIC_B6_AUTH_MODE:
+          process.env.NEXT_PUBLIC_B6_AUTH_MODE || "local",
+      },
       timeout: 120000,
     },
   ],

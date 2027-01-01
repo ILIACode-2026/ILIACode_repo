@@ -22,6 +22,8 @@ def database():
         CREATE TABLE IF NOT EXISTS edits(sid TEXT, path TEXT, content TEXT, PRIMARY KEY(sid,path));
         CREATE TABLE IF NOT EXISTS turns(seq INTEGER PRIMARY KEY, sid TEXT, question TEXT, result TEXT);
         CREATE TABLE IF NOT EXISTS archives(seq INTEGER PRIMARY KEY,user_id TEXT,role TEXT,response TEXT);
+        CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, role TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS auth_users(username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('stagiaire','testeur','dev','admin')), created_at TEXT DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, user_id TEXT, role TEXT, event TEXT, detail TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
         """)
         with db:
@@ -64,14 +66,17 @@ def persist(owner, role, sid, question, result, elapsed, expected_revision):
             owner,
             role,
             result["verdict_securite"],
-            {"intent": result["type_demande_detecte"], "latency_ms": elapsed},
+            {"intent": result["type_demande_detecte"], "latency_ms": elapsed,
+             "request_id": result.get("request_id"), **result.get("security", {})},
         )
         db.execute(
             "INSERT INTO archives(user_id,role,response) VALUES(?,?,?)",
             (owner, role, json.dumps({"reponse": result["reponse"]})),
         )
         for tool in result["outils_utilises"]:
-            record(db, owner, role, "tool", tool)
+            record(db, owner, role, "tool", {
+                **tool, "request_id": result.get("request_id"), "mode": result.get("mode")
+            })
         return row["rev"] + 1
 
 

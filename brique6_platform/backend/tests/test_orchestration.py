@@ -166,13 +166,19 @@ def test_request_id_propagation_and_log_privacy(client, monkeypatch, caplog):
         assert set(parsed.keys()).issubset(
             {
                 "timestamp",
+                "level",
                 "request_id",
                 "event",
                 "stage",
                 "outcome",
                 "duration_ms",
                 "mode",
+                "provider",
                 "intent",
+                "method",
+                "route",
+                "status_code",
+                "category",
                 "error_code",
             }
         )
@@ -239,7 +245,9 @@ def test_sse_correlation_and_partial_eof(client, monkeypatch):
     kinds = [k for k, _ in frames]
     assert kinds[0] == "meta"
     assert frames[0][1]["request_id"] == resp.headers["X-Request-ID"]
-    assert "".join(d for k, d in frames if k == "delta") == arabic
+    # A truncated answer cannot be screened as a whole. Never publish its prefix.
+    assert "delta" not in kinds
+    assert arabic not in str(frames)
     assert kinds[-1] == "error"
     assert "done" not in kinds
 
@@ -395,6 +403,8 @@ def test_load_circuit_uses_chat_workers_and_recovers(monkeypatch):
 
     async def scenario():
         monkeypatch.setenv("B6_MAX_ACTIVE", "24")
+        monkeypatch.delenv("B6_OVERLOAD_HIGH", raising=False)
+        monkeypatch.delenv("B6_OVERLOAD_LOW", raising=False)
         capacity = Capacity(Metrics())
         for _ in range(20):
             await capacity.acquire()

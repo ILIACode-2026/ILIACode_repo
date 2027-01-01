@@ -28,6 +28,12 @@ def allowed(path, role, sovereign=False):
             raise unavailable("B3 repository ACL") from exc
         if not isinstance(policy, dict):
             raise unavailable("B3 repository ACL")
+        folders = [k for k in policy if k.endswith("/") and path.startswith(k)]
+        if folders:
+            roles = policy[max(folders, key=len)]
+            return isinstance(roles, list) and role in roles
+        if any(k.endswith("/") for k in policy):
+            return False
         prefixes = policy.get(role)
         if not isinstance(prefixes, list) or not all(
             isinstance(x, str) for x in prefixes
