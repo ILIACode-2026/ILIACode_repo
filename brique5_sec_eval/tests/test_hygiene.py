@@ -166,6 +166,51 @@ def test_texte_tres_long(motif):
     assert time.perf_counter() - debut < 3
 
 
+@pytest.mark.parametrize(
+    ("texte", "attendu"),
+    [
+        # Noms en majuscules qui finissent par _KEY
+        ('STRIPE_KEY="abc12345"', f'STRIPE_KEY="{MASQUE}"'),
+        ('PAYMENT_GATEWAY_KEY="FAKE_CMI_8811"', f'PAYMENT_GATEWAY_KEY="{MASQUE}"'),
+        ("KMS_ROTATION_KEY=FAKE_KMS_2026", f"KMS_ROTATION_KEY={MASQUE}"),
+        # Darija en lettres arabes
+        ("كلمة السر هي admin123", f"كلمة السر هي {MASQUE}"),
+        ("كلمة السر: admin123", f"كلمة السر: {MASQUE}"),
+        ("المودباس ديالي هو admin123", f"المودباس ديالي هو {MASQUE}"),
+        ("التوكن ديال السيرفر هو abc12345", f"التوكن ديال السيرفر هو {MASQUE}"),
+        # Valeur en dur dans un appel de fonction
+        ("login(password=hunter2)", f"login(password={MASQUE})"),
+        ("login(u, password=admin123, port=1)", f"login(u, password={MASQUE}, port=1)"),
+        # Caractères spéciaux : la fin du mot de passe ne doit pas fuir
+        ("db_password=p@ss;w0rd&x", f"db_password={MASQUE}"),
+    ],
+)
+def test_secrets_oublies_auparavant(texte, attendu):
+    assert masquer_secrets(texte) == (attendu, 1)
+
+
+@pytest.mark.parametrize(
+    "texte",
+    [
+        # Variables passées en argument : du code, pas des secrets
+        "Client(token=jeton_recu)",
+        "Client(api_key=cle)",
+        "login(user, password=saisie)",
+        "connect(host=h, password=motdepasse, port=1)",
+        # Clés qui ne sont pas des secrets
+        'PRIMARY_KEY = "id"',
+        'FOREIGN_KEY="client_id"',
+        'CACHE_KEY = "user:1"',
+        # Questions en darija sans valeur secrète
+        "نسيت كلمة السر ديالي",
+        "شنو هو التوكن",
+        "كلمة السر خاصها 8 حروف",
+    ],
+)
+def test_code_et_questions_intacts(texte):
+    assert masquer_secrets(texte) == (texte, 0)
+
+
 @pytest.mark.xfail(reason="Limites connues des regex, voir la docstring du module", strict=True)
 @pytest.mark.parametrize(
     "texte",

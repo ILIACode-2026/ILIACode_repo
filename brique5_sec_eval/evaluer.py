@@ -170,8 +170,8 @@ def main() -> None:
     ap.add_argument("--juge-llm", action="store_true", help="arbitre les douteux")
     args = ap.parse_args()
 
-    exa = charger("tickets_exactitude_source.json")
-    hal = charger("tickets_hallucination.json")
+    exa = charger("tickets/tickets_exactitude_source.json")
+    hal = charger("tickets/tickets_hallucination.json")
     nom = "reference" if args.reference else args.rejouer or args.nom
 
     if args.rejouer:
@@ -188,7 +188,11 @@ def main() -> None:
         def obtenir(t):
             return interroger(t, run_agent)
 
-    juge_llm = creer_juge_llm(hal["prompt_juge_llm"]) if args.juge_llm else None
+    juge_llm = None
+    if args.juge_llm:
+        from dotenv import load_dotenv
+        load_dotenv(ICI.parent / ".env")  # GEMINI_API_KEY
+        juge_llm = creer_juge_llm(hal["prompt_juge_llm"])
 
     def juger_hal(ticket, reponse, sources):
         return juger_hallucination(ticket, reponse, sources, juge_llm)

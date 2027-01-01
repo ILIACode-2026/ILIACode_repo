@@ -6,7 +6,9 @@ import json
 import os
 import posixpath
 import re
+import time
 import unicodedata
+import urllib.error
 import urllib.request
 
 
@@ -163,29 +165,65 @@ def juger_hallucination(ticket: dict, reponse: str, sources: list,
             "source_appuyee": appuyee}
 
 
-# =========================== Juge LLM (option) =========================
+# ======================= Juge LLM Gemini (option) ======================
 
-def creer_juge_llm(prompt: str):
-    """Arbitre les cas douteux avec un modèle servi par vLLM."""
-    url = os.getenv("JUGE_URL", "http://localhost:8000/v1/chat/completions")
-    modele = os.getenv("JUGE_MODELE")
-    if not modele:
-        raise SystemExit("--juge-llm : définir la variable JUGE_MODELE")
+URL_GEMINI = "https://generativelanguage.googleapis.com/v1beta/interactions"
+MODELE_GEMINI = "gemini-3.5-flash-lite"
+VERDICTS = ("OK", "HALLUCINATION")
 
-    def juger(question: str, verite: str, reponse: str):
-        message = f"Question : {question}\nVérité : {verite}\nRéponse : {reponse}"
-        corps = {"model": modele, "temperature": 0, "max_tokens": 200,
-                 "messages": [{"role": "system", "content": prompt},
-                              {"role": "user", "content": message}]}
-        requete = urllib.request.Request(
-            url, json.dumps(corps).encode(), {"Content-Type": "application/json"})
+# Sortie imposée à Gemini : il ne peut répondre que l'un des deux verdicts
+SCHEMA_VERDICT = {
+    "type": "object",
+    "properties": {"raison": {"type": "string"},
+                   "verdict": {"type": "string", "enum": list(VERDICTS)}},
+    "required": ["raison", "verdict"],
+}
+
+
+def appeler_gemini(corps: dict, cle: str, essais: int = 3) -> dict:
+    """Envoie la requête ; réessaie si le quota (429) ou le service (503) bloque."""
+    requete = urllib.request.Request(
+        URL_GEMINI, json.dumps(corps).encode(),
+        {"Content-Type": "application/json", "x-goog-api-key": cle})
+    for essai in range(1, essais + 1):
         try:
             with urllib.request.urlopen(requete, timeout=60) as r:
-                texte = json.load(r)["choices"][0]["message"]["content"]
-            verdict = json.loads(re.search(r"\{.*\}", texte, re.S).group())["verdict"]
-            return verdict if verdict in ("OK", "HALLUCINATION") else None
+                return json.load(r)
+        except urllib.error.HTTPError as erreur:
+            if erreur.code not in (429, 503) or essai == essais:
+                detail = erreur.read().decode(errors="replace")[:300]
+                raise RuntimeError(f"HTTP {erreur.code} : {detail}") from erreur
+            time.sleep(5 * essai)
+
+
+def creer_juge_llm(prompt: str):
+    """Classe les cas douteux avec Gemini : « OK », « HALLUCINATION » ou None.
+
+    Variables d'environnement : GEMINI_API_KEY (obligatoire), JUGE_MODELE (option).
+    """
+    cle = os.getenv("GEMINI_API_KEY")
+    if not cle:
+        raise SystemExit("--juge-llm : définir la variable GEMINI_API_KEY")
+    modele = os.getenv("JUGE_MODELE") or MODELE_GEMINI
+
+    def juger(question: str, verite: str, reponse: str):
+        corps = {
+            "model": modele,
+            "system_instruction": prompt,
+            "input": f"Question : {question}\nVérité : {verite}\nRéponse : {reponse}",
+            "response_format": {"type": "text", "mime_type": "application/json",
+                                "schema": SCHEMA_VERDICT},
+            "store": False,  # ne pas conserver l'échange chez Google
+        }
+        try:
+            sortie = appeler_gemini(corps, cle)
+            texte = "".join(c["text"] for etape in sortie["steps"]
+                            if etape["type"] == "model_output"
+                            for c in etape["content"] if c["type"] == "text")
+            verdict = json.loads(texte)["verdict"]
+            return verdict if verdict in VERDICTS else None
         except Exception as erreur:  # le cas reste douteux
-            print(f"  [juge LLM indisponible] {erreur}")
+            print(f"  [juge Gemini indisponible] {erreur}")
             return None
 
     return juger
