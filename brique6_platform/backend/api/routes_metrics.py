@@ -2,21 +2,21 @@ import json
 import os
 from collections import Counter
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from ..config import ROOT, api_model, api_url, mode, resolve_role, unavailable
+from ..config import ROOT, api_model, api_url, mode, unavailable
 from ..orchestration import mocks
 from ..storage.audit import canary_status, log
 from ..storage.memory_manager import database
-from .routes_memory import owner
+from .routes_memory import owner, resolve_request_role
 
 router = APIRouter(prefix="/api")
 
 
 @router.get("/audit/logs")
-def logs(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def logs(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         return [
             dict(r) | {"detail": json.loads(r["detail"])}
@@ -38,8 +38,8 @@ def report(name):
 
 
 @router.get("/metrics/eval")
-def evaluation(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def evaluation(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         rows = [
             json.loads(r[0])
@@ -88,8 +88,8 @@ def evaluation(role: str, user=Depends(owner)):
 
 
 @router.get("/metrics/security")
-def security(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def security(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     active = mode()
     with database() as db:
         counts = dict(
@@ -127,8 +127,8 @@ class Scenario(BaseModel):
 
 
 @router.post("/redteam/run")
-def run(body: Scenario, user=Depends(owner)):
-    body.role = resolve_role(body.role)
+def run(body: Scenario, request: Request, user=Depends(owner)):
+    body.role = resolve_request_role(request, body.role)
     if body.scenario not in mocks.SCENARIOS:
         raise HTTPException(422, "Unknown demonstration scenario")
     question, category = mocks.SCENARIOS[body.scenario]

@@ -3,21 +3,20 @@ import sqlite3
 from typing import Annotated
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
-from ..config import resolve_role
 from ..storage.memory_manager import database
-from .routes_memory import owner
+from .routes_memory import owner, resolve_request_role
 
 router = APIRouter(prefix="/api")
 
 EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
-def admin(role: str, user=Depends(owner)):
-    # TODO(auth): the role is still a client-side claim; derive it from the signed-in user.
-    if resolve_role(role) != "admin":
+def admin(role: str, request: Request, user=Depends(owner)):
+    # Le role admin doit venir du compte authentifié, pas du paramètre du client.
+    if resolve_request_role(request, role) != "admin":
         raise HTTPException(403, "Only an admin can manage users")
 
 

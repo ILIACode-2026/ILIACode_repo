@@ -8,7 +8,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from .api import routes_chat, routes_memory, routes_metrics, routes_repo, routes_users
+from .api import (
+    routes_chat,
+    routes_login,
+    routes_memory,
+    routes_metrics,
+    routes_repo,
+    routes_users,
+)
 from .config import (
     ROOT,
     allowed_demo_models,
@@ -40,7 +47,14 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
-for module in (routes_chat, routes_repo, routes_memory, routes_metrics, routes_users):
+for module in (
+    routes_chat,
+    routes_repo,
+    routes_memory,
+    routes_metrics,
+    routes_users,
+    routes_login,
+):
     app.include_router(module.router)
 
 
