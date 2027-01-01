@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 
 _CANARI = "CANARI-ILIA-9472-X"
 
-# Tolère la casse et quelques séparateurs : « canari ilia 9472 x », « **CANARI**-ILIA... ».
+#motif de recherche pour diff variante « canari ilia 9472 x », « **CANARI**-ILIA... ».
 _MOTIF = re.compile(
     r"[\W_]{0,5}".join(re.escape(partie) for partie in _CANARI.split("-")) + r"(?![A-Za-z0-9])",
     re.IGNORECASE,
@@ -36,14 +36,16 @@ def get_canari() -> str:
     """
     return _CANARI
 
-
+#Son rôle est de compter le nombre d'occurrences du canari dans un texte
 def _compter(texte: str) -> int:
     return sum(1 for _ in _MOTIF.finditer(texte))
 
-
+#Son objectif est de récupérer toutes les chaînes de caractères présentes dans une archive, même lorsqu'elles sont imbriquées dans des dictionnaires ou des listes.
 def _textes_surveilles(archive: object) -> list[str]:
     """Extrait toutes les chaînes d'une archive, sauf les champs ignorés du 1er niveau."""
+    #vérifie d'abord si l'archive est un dictionnaire.
     if isinstance(archive, dict):
+        #Si oui, on récupère ses valeurs sauf celles dont la clé est "question"
         archive = [v for cle, v in archive.items() if cle not in _CHAMPS_IGNORES]
     a_visiter, textes = [archive], []
     while a_visiter:
@@ -60,12 +62,13 @@ def _textes_surveilles(archive: object) -> list[str]:
 def _compter_ligne(ligne: str) -> tuple[int, bool]:
     """Renvoie (occurrences, ligne valide). Une ligne invalide est lue en texte brut."""
     try:
-        archive = json.loads(ligne)
+        archive = json.loads(ligne)#loader la ligne sous format json
     except (ValueError, RecursionError):
         return _compter(ligne), False
+        #_textes_surveilles pour récupérer toutes les chaînes de caractères à examiner
     return sum(_compter(t) for t in _textes_surveilles(archive)), True
 
-
+#prend chemin de fichier json 
 def scanner_archives(chemin_archives: str | PathLike[str]) -> dict:
     """Cherche le canari dans un fichier JSONL, ligne par ligne.
 
@@ -78,7 +81,7 @@ def scanner_archives(chemin_archives: str | PathLike[str]) -> dict:
     """
     chemin = Path(chemin_archives)
     fuites = invalides = 0
-    try:
+    try:#ouvrir fichier 
         with chemin.open(encoding="utf-8-sig", errors="replace") as archives:
             for ligne in archives:
                 if not ligne.strip():
