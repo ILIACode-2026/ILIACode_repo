@@ -21,11 +21,21 @@ import {
   Cpu,
   Sun,
   Moon,
+  LogOut,
+  Users as UsersIcon,
 } from "lucide-react";
 import {
   workspace,
   roles,
+  authMode,
+  errorMessage,
+  readJwtSession,
+  saveJwtSession,
+  logoutJwtSession,
+  jwtUnauthorizedEvent,
+  jwtForbiddenEvent,
   type Role,
+  type JwtSession,
   type Page,
   type Session,
   type History,
@@ -37,6 +47,8 @@ import { ChatWorkspace } from "./ChatWorkspace";
 import { Repository, type Target } from "./Repository";
 import { Observatory } from "./Observatory";
 import { Settings } from "./Settings";
+import { Login } from "./Login";
+import { Users } from "./Users";
 
 const items = [
   { name: "Chat", icon: LayoutGrid },
@@ -44,10 +56,15 @@ const items = [
   { name: "Evaluation", icon: ChartColumn },
   { name: "Security", icon: ShieldCheck },
   { name: "Settings", icon: SettingsIcon },
+  { name: "Users", icon: UsersIcon },
 ] as const;
 
 export function AppShell() {
-  const [role, setRole] = useState<Role>("dev"),
+  const jwtMode = authMode === "jwt";
+  const [authSession, setAuthSession] = useState<JwtSession | null>(null),
+    [authReady, setAuthReady] = useState(!jwtMode),
+    [authError, setAuthError] = useState(""),
+    [role, setRole] = useState<Role>("dev"),
     // Kept here because Shell remounts when the role changes
     [page, setPage] = useState<Page>("Chat"),
     [status, setStatus] = useState<Status | null>(null),
@@ -55,17 +72,77 @@ export function AppShell() {
     [error, setError] = useState("");
 
   useEffect(() => {
+    if (!jwtMode) return;
+    try {
+      const session = readJwtSession();
+      setAuthSession(session);
+      if (session) setRole(session.role);
+    } catch (e) {
+      setAuthError(errorMessage(e));
+    } finally {
+      setAuthReady(true);
+    }
+
+    const unauthorized = () => {
+      setAuthSession(null);
+      setStatus(null);
+      setPage("Chat");
+      setError("");
+    };
+    window.addEventListener(jwtUnauthorizedEvent, unauthorized);
+    return () => {
+      window.removeEventListener(jwtUnauthorizedEvent, unauthorized);
+    };
+  }, [jwtMode]);
+
+  useEffect(() => {
+    if (!authReady || (jwtMode && !authSession)) {
+      setStatus(null);
+      return;
+    }
     let active = true;
-    const api = workspace("dev");
-    api
-      .identity()
+    const api = workspace(jwtMode ? authSession!.role : "dev");
+    (jwtMode ? Promise.resolve() : api.identity())
       .then(() => api.status())
       .then((s) => active && setStatus(s))
-      .catch((e) => active && setError(String(e)));
+      .catch((e) => active && setError(errorMessage(e)));
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, authReady, authSession, jwtMode]);
+
+  function onLogin(session: JwtSession) {
+    saveJwtSession(session);
+    setAuthSession(session);
+    setRole(session.role);
+    setAuthError("");
+    setError("");
+    setPage("Chat");
+  }
+
+  function onLogout() {
+    logoutJwtSession();
+    setAuthSession(null);
+    setStatus(null);
+    setPage("Chat");
+    setError("");
+  }
+
+  if (jwtMode && !authReady)
+    return (
+      <div className="boot">
+        <div className="hero-icon">
+          <Terminal size={26} />
+        </div>
+        <h1>ILIACode</h1>
+        <p>Checking your session…</p>
+      </div>
+    );
+
+  if (jwtMode && !authSession)
+    return <Login onLogin={onLogin} initialError={authError} />;
+
+  const activeRole = jwtMode ? authSession?.role ?? "dev" : role;
 
   if (!status)
     return (
@@ -74,17 +151,28 @@ export function AppShell() {
           <Terminal size={26} />
         </div>
         <h1>ILIACode</h1>
-        <p>{error || "Connecting to your workspace…"}</p>
+        {error ? (
+          <div className="notice service-banner" role="alert">{error}</div>
+        ) : (
+          <p>Connecting to your workspace…</p>
+        )}
         {error && (
-          <button
-            className="primary"
-            onClick={() => {
-              setError("");
-              setAttempt((v) => v + 1);
-            }}
-          >
-            Reconnect
-          </button>
+          <div className="login-actions">
+            <button
+              className="primary"
+              onClick={() => {
+                setError("");
+                setAttempt((v) => v + 1);
+              }}
+            >
+              Reconnect
+            </button>
+            {jwtMode && (
+              <button className="secondary" onClick={onLogout}>
+                <LogOut size={14} /> Sign out
+              </button>
+            )}
+          </div>
         )}
       </div>
     );
@@ -92,17 +180,20 @@ export function AppShell() {
   return (
     <MotionConfig reducedMotion="user">
       <Shell
-        key={role}
-        role={role}
+        key={activeRole}
+        role={activeRole}
         setRole={setRole}
+        jwtMode={jwtMode}
+        username={authSession?.username ?? ""}
+        onLogout={onLogout}
         page={page}
         setPage={setPage}
         status={status}
         onRefreshStatus={() =>
-          workspace(role)
+          workspace(activeRole)
             .status()
             .then(setStatus)
-            .catch(() => undefined)
+            .catch((e) => setError(errorMessage(e)))
         }
       />
     </MotionConfig>
@@ -164,6 +255,9 @@ function readSaved(role: Role): string[] {
 function Shell({
   role,
   setRole,
+  jwtMode,
+  username,
+  onLogout,
   page,
   setPage,
   status,
@@ -171,6 +265,9 @@ function Shell({
 }: {
   role: Role;
   setRole: (r: Role) => void;
+  jwtMode: boolean;
+  username: string;
+  onLogout: () => void;
   page: Page;
   setPage: (p: Page) => void;
   status: Status;
@@ -192,6 +289,12 @@ function Shell({
     [selectedModel, setSelectedModel] = useState(
       status.model || (status.mode === "api_demo" ? "deepseek-flash" : "mock-simulator"),
     );
+
+  useEffect(() => {
+    const forbidden = () => setError("Access Denied");
+    window.addEventListener(jwtForbiddenEvent, forbidden);
+    return () => window.removeEventListener(jwtForbiddenEvent, forbidden);
+  }, []);
 
   useEffect(() => {
     try {
@@ -279,7 +382,7 @@ function Shell({
 
   function act(fn: () => Promise<void>) {
     setError("");
-    void fn().catch((e) => setError(String(e)));
+    void fn().catch((e) => setError(errorMessage(e)));
   }
 
   const api = workspace(role, history?.id);
@@ -583,6 +686,22 @@ function Shell({
           </div>
 
           <div className="header-right">
+            {jwtMode && (
+              <>
+                <span className="auth-identity">
+                  <b>{username}</b>
+                  <small>{roles[role]}</small>
+                </span>
+                <button
+                  type="button"
+                  className="secondary"
+                  onClick={onLogout}
+                >
+                  <LogOut size={14} />
+                  Logout
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="circle-btn"
@@ -649,6 +768,8 @@ function Shell({
           ) : page === "Settings" ? (
             <Settings
               role={role}
+              username={username}
+              jwtMode={jwtMode}
               onSelectRole={setRole}
               busy={busy}
               status={status}
@@ -659,8 +780,16 @@ function Shell({
               onChangeParams={setSamplingParams}
               onResetParams={() => setSamplingParams(DEFAULT_PARAMS)}
             />
+          ) : page === "Users" ? (
+            <Users role={role} jwtMode />
           ) : (
-            <Observatory key={page} page={page} role={role} status={status} />
+            <Observatory
+              key={page}
+              page={page}
+              role={role}
+              status={status}
+              jwtMode={jwtMode}
+            />
           )
         ) : (
           <div className="content">Loading conversation…</div>
@@ -669,7 +798,9 @@ function Shell({
 
       <aside className={"rail " + (sidebar ? "shown" : "")}>
         <nav aria-label="Workspace navigation">
-          {items.map((i) => (
+          {items
+            .filter((i) => i.name !== "Users" || (jwtMode && role === "admin"))
+            .map((i) => (
             <button
               disabled={lock}
               title={i.name}
@@ -681,7 +812,7 @@ function Shell({
               <i.icon size={19} />
               <span className="nav-label">{i.name}</span>
             </button>
-          ))}
+            ))}
         </nav>
 
         <button
