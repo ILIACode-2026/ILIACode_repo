@@ -5,6 +5,7 @@ from pydantic import BaseModel, Field
 
 from ..security.demo_accounts import authenticate_demo
 from ..security.jwt_auth import create_access_token
+from ..storage.auth_users import authenticate_auth_user
 
 router = APIRouter(prefix="/api")
 
@@ -21,7 +22,13 @@ def login(body: LoginRequest):
     if not os.getenv("B6_JWT_SECRET", "").strip():
         raise HTTPException(503, "JWT secret is not configured")
 
-    account = authenticate_demo(body.username.strip(), body.password)
+    username = body.username.strip()
+    account = authenticate_demo(username, body.password)
+    if account is None:
+        account = authenticate_auth_user(username, body.password)
+    if account is None:
+        raise HTTPException(401, "Invalid username or password")
+
     token = create_access_token(account["username"], account["role"])
     return {
         "access_token": token,

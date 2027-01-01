@@ -23,6 +23,7 @@ def database():
         CREATE TABLE IF NOT EXISTS turns(seq INTEGER PRIMARY KEY, sid TEXT, question TEXT, result TEXT);
         CREATE TABLE IF NOT EXISTS archives(seq INTEGER PRIMARY KEY,user_id TEXT,role TEXT,response TEXT);
         CREATE TABLE IF NOT EXISTS users(id TEXT PRIMARY KEY, name TEXT NOT NULL, email TEXT NOT NULL UNIQUE, role TEXT NOT NULL, created TEXT DEFAULT CURRENT_TIMESTAMP);
+        CREATE TABLE IF NOT EXISTS auth_users(username TEXT PRIMARY KEY, password_hash TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('stagiaire','testeur','dev','admin')), created_at TEXT DEFAULT CURRENT_TIMESTAMP, created_by TEXT NOT NULL);
         CREATE TABLE IF NOT EXISTS audit(seq INTEGER PRIMARY KEY, user_id TEXT, role TEXT, event TEXT, detail TEXT, created TEXT DEFAULT CURRENT_TIMESTAMP);
         """)
         with db:
