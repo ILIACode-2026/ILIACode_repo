@@ -245,7 +245,9 @@ def test_sse_correlation_and_partial_eof(client, monkeypatch):
     kinds = [k for k, _ in frames]
     assert kinds[0] == "meta"
     assert frames[0][1]["request_id"] == resp.headers["X-Request-ID"]
-    assert "".join(d for k, d in frames if k == "delta") == arabic
+    # A truncated answer cannot be screened as a whole. Never publish its prefix.
+    assert "delta" not in kinds
+    assert arabic not in str(frames)
     assert kinds[-1] == "error"
     assert "done" not in kinds
 

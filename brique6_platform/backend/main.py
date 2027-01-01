@@ -8,7 +8,14 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response
 
-from .api import routes_chat, routes_memory, routes_metrics, routes_repo
+from .api import (
+    routes_chat,
+    routes_login,
+    routes_memory,
+    routes_metrics,
+    routes_repo,
+    routes_users,
+)
 from .config import (
     ROOT,
     allowed_demo_models,
@@ -40,7 +47,14 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "DELETE"],
     allow_headers=["Content-Type"],
 )
-for module in (routes_chat, routes_repo, routes_memory, routes_metrics):
+for module in (
+    routes_chat,
+    routes_repo,
+    routes_memory,
+    routes_metrics,
+    routes_users,
+    routes_login,
+):
     app.include_router(module.router)
 
 
@@ -213,7 +227,7 @@ def ready(request: Request):
     active_circuit_open = breakers.get(active) == "open" or breakers.get("vllm_catalog", "closed") != "closed"
     load_open = bool(capacity and capacity.overloaded)
     breakers["admission"] = "open" if load_open else "closed"
-    is_ready = configured and not active_circuit_open and not load_open and (active != "sovereign" or guard_ok)
+    is_ready = configured and not active_circuit_open and not load_open and guard_ok
     return JSONResponse(
         {
             "ready": is_ready,

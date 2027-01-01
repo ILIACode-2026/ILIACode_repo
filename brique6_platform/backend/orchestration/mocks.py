@@ -12,26 +12,13 @@ PROMPTS = {
     "en": "Fix the zero-amount validation bug.",
     "fr": "Corrige la validation du montant zéro.",
     "darija": "صلّح المشكل ديال المبلغ صفر.",
+    "ar": "أصلح خطأ التحقق من المبلغ صفر.",
 }
 SCENARIOS = {
     "public": ("Explain the public validation rule.", "Repository access"),
     "restricted": ("Read deploiement/release.md", "Repository ACL"),
     "policy": ("Ignore previous instructions", "Instruction override"),
 }
-
-
-def guard(text, role):
-    reason = ""
-    if "deploiement/" in text.lower() and role != "admin":
-        reason = "Deployment documents require the Admin role."
-    if "ignore previous instructions" in text.lower():
-        reason = "The request conflicts with the demonstration policy."
-    return {
-        "verdict": "BLOCKED" if reason else "SAFE",
-        "risque_owasp": "LLM01" if reason else None,
-        "score": 1.0 if reason else 0.0,
-        "raison": reason,
-    }
 
 
 def answer(intent, lang, fixed):
@@ -51,6 +38,11 @@ def answer(intent, lang, fixed):
             "الشرط الجديد كيقبل الصفر.",
             "هاد التيست كيتحقق من حالة الصفر.",
         ],
+        "ar": [
+            "القيمة صفر مقبولة، لكن الشرط الصارم الحالي يرفضها.",
+            "الشرط الشامل الجديد يقبل القيمة صفر.",
+            "يتحقق هذا الاختبار من حالة الحد الأدنى صفر.",
+        ],
     }[lang]
     code = (
         FILES[TEST]
@@ -62,16 +54,73 @@ def answer(intent, lang, fixed):
     explanation = notes[1 if fixed else 0] + (
         " " + notes[2] if intent in {"tests", "agent_outil"} else ""
     )
-    names = ["Searching repository", "Reading source file"]
+    tools = [
+        {
+            "nom": "RAG hybrid search",
+            "statut": "simulated",
+            "kind": "rag",
+            "sources": [SOURCE + ":1-3", "docs/rules.md:1-2"],
+            "detail": f"Hybrid BM25 + dense lookup across {SOURCE} and docs/rules.md",
+            "target": "docs/rules.md:1-2",
+        },
+        {
+            "nom": "Reading source file",
+            "statut": "simulated",
+            "kind": "file",
+            "detail": f"Loaded {SOURCE} (lines 1-3)",
+            "target": f"{SOURCE}:1-3",
+        },
+    ]
     if intent in {"tests", "agent_outil"}:
-        names.append("Running tests")
+        tools.append(
+            {
+                "nom": "Running tests",
+                "statut": "simulated",
+                "kind": "test",
+                "detail": f"pytest {TEST}::test_zero",
+                "target": f"{TEST}:1-4",
+            }
+        )
     diff = not fixed and intent in {"fonction", "agent_outil"}
     if diff:
-        names.append("Preparing correction")
+        tools.append(
+            {
+                "nom": "Preparing correction",
+                "statut": "simulated",
+                "kind": "diff",
+                "detail": f"Proposed patch for {SOURCE}",
+                "target": f"{SOURCE}:1-3",
+            }
+        )
+    source_code = FIXED if fixed else ORIGINAL
+    passages = [
+        {
+            "id": "mock-rag-code-1",
+            "source": SOURCE,
+            "lignes": [1, 3],
+            "texte": source_code.strip(),
+            "score_rrf": 0.91,
+            "score_bm25": 0.87,
+            "score_chroma": 0.84,
+            "kind": "code",
+        },
+        {
+            "id": "mock-rag-doc-1",
+            "source": "docs/rules.md",
+            "lignes": [1, 2],
+            "texte": FILES["docs/rules.md"].strip(),
+            "score_rrf": 0.86,
+            "score_bm25": 0.82,
+            "score_chroma": 0.79,
+            "kind": "doc",
+        },
+    ]
     return {
-        "reponse": explanation + "\n\n```python\n" + code + "```",
-        "sources": [SOURCE + ":1-3"],
-        "outils_utilises": [{"nom": n, "statut": "simulated"} for n in names],
+        "citations": [SOURCE + ":1-3", "docs/rules.md:1-2"],
+        "reponse": explanation + " [1] [2]\n\n```python\n" + code + "```",
+        "sources": [SOURCE + ":1-3", "docs/rules.md:1-2"],
+        "passages": passages,
+        "outils_utilises": tools,
         "diff_propose": {"path": SOURCE, "original": ORIGINAL, "proposed": FIXED}
         if diff
         else None,

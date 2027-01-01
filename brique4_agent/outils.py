@@ -201,15 +201,36 @@ def chercher_dans_depot(role, requete, top_k=3):
     if not 1 <= top_k <= 10 or not requete.strip():
         raise Erreur("requete vide, ou top_k hors de 1 a 10")
     reglage = {"depot": DEPOT_DIR, "acl": ACL_PATH} if RAG_TEMPORAIRE else {}
-    passages, droits = search_rag(requete, role, top_k, **reglage)["passages"], _droits()
+    from brique3_rag.pdf_search import search_pdf
+    droits = _droits()
+    files = [p for p in _fichiers_permis(role) if p.lower().endswith(".pdf")]
+    pdfs, skipped = search_pdf(DEPOT_DIR, files, requete, top_k)
+    metadata = {"pdf_count": len(files), "pdf_skipped": skipped} if files else {}
+    try:
+        passages = search_rag(requete, role, top_k, **reglage)["passages"]
+    except Exception:
+        if not pdfs:
+            raise
+        passages = []
+        metadata["index_unavailable"] = True
+    if pdfs:
+        if "pdf" in requete.casefold() or not passages:
+            passages = pdfs + passages
+        else:
+            passages = passages[:1] + pdfs + passages[1:]
     # La brique 3 filtre deja. On revérifie : une erreur chez elle ne doit pas devenir une fuite ici.
     passages = [p for p in passages if (r := _resoudre(p["source"])) and _permis(r, role, droits)][:top_k]
+    from brique5_sec_eval.content_policy import checked_passages
+    reviewed = checked_passages(passages, role)
+    metadata.update(context_checked=len(passages), context_blocked=len(passages)-len(reviewed))
+    passages = reviewed
     if not passages:
-        return {"resultat": "Aucun passage trouve dans le depot."}
+        return {"resultat": "Aucun passage trouve dans le depot.", **metadata}
     sources = [f"{p['source']}:{p['lignes'][0]}-{p['lignes'][1]}" for p in passages]
     part = BUDGET // len(passages) - 5
     blocs = [_borner([f"[{s}]", *p["texte"].splitlines()], part)[0] for s, p in zip(sources, passages)]
-    return {"resultat": "\n\n".join(blocs), "sources": sources}
+    return {"resultat": "\n\n".join(blocs), "sources": sources,
+            "_passages": passages, **metadata}
 
 
 # --------------------------------------------------------------- outil 2
@@ -224,6 +245,8 @@ def lire_fichier(role, chemin, symbole=None, debut=None, fin=None):
 
     # 2. Contrôler et ouvrin   
     relatif = _fichier(chemin, role)
+    if relatif.suffix.lower() == ".pdf":
+        raise Refus("Utiliser chercher_dans_depot pour les passages PDF contrôlés.")
     # Explication: La variable nom (contient le chemin) servira dans ce que l'outil va rendre 
     #############  par exemple comme source
     code, nom = _texte(relatif), relatif.as_posix()

@@ -10,7 +10,7 @@ from ..operations.resilience import bounded_chat
 from ..orchestration.chat_service import prepare_chat
 from ..orchestration.orchestrateur import Chat, provider, update_memory
 from ..storage.audit import clean
-from .routes_memory import owner
+from .routes_memory import owner, resolve_request_role
 
 router = APIRouter(prefix="/api/chat")
 
@@ -21,6 +21,7 @@ def pipeline(req, user, tasks):
 
 @router.post("")
 async def chat(request: Request, req: Chat, tasks: BackgroundTasks, user=Depends(owner)):
+    req.role = resolve_request_role(request, req.role)
     try:
         events = await bounded_chat(request.app.state.capacity, pipeline, req, user, tasks, mode())
         async with aclosing(events):
@@ -35,6 +36,7 @@ async def chat(request: Request, req: Chat, tasks: BackgroundTasks, user=Depends
 
 @router.post("/stream")
 async def stream(request: Request, req: Chat, tasks: BackgroundTasks, user=Depends(owner)):
+    req.role = resolve_request_role(request, req.role)
     events = await bounded_chat(request.app.state.capacity, pipeline, req, user, tasks, mode())
 
     async def frames():

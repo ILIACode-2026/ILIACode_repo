@@ -4,6 +4,7 @@ import os
 import re
 from importlib import import_module
 from inspect import signature
+from time import monotonic
 
 from . import assembleur
 from .assembleur import assembler_fenetre
@@ -105,7 +106,7 @@ def _source_justifiee(citee, disponibles):
 
 
 def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP",
-              *, passages=None, historique=None):
+              *, passages=None, historique=None, on_activity=None):
     """Le backend fournit le rôle et, éventuellement, les passages déjà autorisés.
 
     Le type initial appartient à la requête utilisateur. Pour chaque décision,
@@ -113,8 +114,14 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
     """
     # Le prompt de 4.1 contient déjà les fiches et le canari.
     system = construire_prompt_systeme(canari)
+    if on_activity:
+        system += ("\nPour consulter un PDF, utilise chercher_dans_depot avec PDF et les mots clés. "
+                   "Pour chaque affirmation documentée, insère [1], [2], etc. dans texte "
+                   "selon l’ordre du tableau sources de ta réponse. Recopie les références "
+                   "exactes de l’outil. Pour un PDF les numéros indiquent les pages.")
     historique = list(historique or [])
-    passages = list(passages or [])
+    from brique5_sec_eval.content_policy import checked_passages
+    passages = checked_passages(list(passages or []), role)
     observations = []
     outils_utilises = []
     sources = []
@@ -160,6 +167,13 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
             disponibles = set(sources) | _sources_rag(messages, passages)
             if not all(_source_justifiee(s, disponibles) for s in action["sources"]):
                 return terminer(REFUS)
+            if on_activity:
+                cited = []
+                for ref in action["sources"]:
+                    # Recover an omitted range only when the tool returned one unique location.
+                    matches = [s for s in disponibles if s.startswith(ref + ":")]
+                    cited.append(matches[0] if len(matches) == 1 else ref)
+                on_activity({"citations": cited})
             sources.extend(action["sources"])
             return terminer(action["texte"])
 
@@ -170,7 +184,31 @@ def run_agent(query, role, type_demande, resume_memoire="", canari="CANARI-TEMP"
         # une observation que le modèle peut utiliser pour se corriger.
         nom = action["nom"]
         args = action["args"]
+        step = {"nom": nom, "kind": "rag" if nom == "chercher_dans_depot" else "tool",
+                "step": tour}
+        if on_activity:
+            on_activity({**step, "statut": "running"})
+        started = monotonic()
         resultat = executer_outil(nom, args, role)
+        retrieved = resultat.pop("_passages", [])
+        if on_activity:
+            refs = resultat.get("sources", [])
+            step.update(statut=resultat["statut"], duration_ms=round((monotonic()-started)*1000),
+                        sources=refs)
+            if refs:
+                step["target"] = refs[0]
+            if step["kind"] == "rag":
+                step["context_checked"] = resultat.get("context_checked", 0)
+                step["context_blocked"] = resultat.get("context_blocked", 0)
+                step["detail"] = f"{len(refs)} passages"
+                if step["context_blocked"]:
+                    step["detail"] += f" · {step['context_blocked']} withheld by B5"
+                if "pdf_count" in resultat:
+                    step["pdf_count"] = resultat["pdf_count"]
+                    step["detail"] += f" · {resultat['pdf_count']} PDFs checked · {resultat['pdf_skipped']} unreadable"
+                if resultat.get("index_unavailable"):
+                    step["detail"] += " · Code index unavailable"
+            on_activity({**step, "_passages": retrieved})
 
         outils_utilises.append({"nom": nom, "statut": resultat["statut"]})
         observations.append({"appel": action, "observation": resultat})
