@@ -5,235 +5,200 @@ groups:
   folder: ILIACode B6
   interval: 10s
   rules:
-  - uid: b6-provider-open
-    title: Catalogue vLLM inaccessible (L4)
+  - uid: b6-provider-circuit-open
+    title: B6ProviderCircuitOpen
+    condition: C
+    for: 10s
+    noDataState: OK
+    execErrState: Error
+    labels: { severity: critical, service: b6-orchestration }
+    annotations: { summary: "Circuit fournisseur ouvert" }
+    data:
+    - refId: A
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: Prometheus
+      model: { expr: 'max by (provider) (b6_circuit_state{provider=~"mock|api_demo|sovereign"})', refId: A, instant: true, range: false }
+    - refId: B
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: reduce, expression: A, reducer: last, refId: B }
+    - refId: C
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [1] } }], refId: C }
+
+  - uid: b6-catalogue-circuit-open
+    title: B6CatalogueCircuitOpen
+    condition: C
+    for: 10s
+    noDataState: OK
+    execErrState: Error
+    labels: { severity: warning, service: b6-orchestration }
+    annotations: { summary: "Catalogue vLLM inaccessible (L4)" }
+    data:
+    - refId: A
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: Prometheus
+      model: { expr: 'max(b6_circuit_state{provider="vllm_catalog"})', refId: A, instant: true, range: false }
+    - refId: B
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: reduce, expression: A, reducer: last, refId: B }
+    - refId: C
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [1] } }], refId: C }
+
+  - uid: b6-admission-overload
+    title: B6AdmissionOverload
     condition: C
     for: 0s
     noDataState: OK
     execErrState: Error
-    labels:
-      severity: warning
-      service: b6-orchestration
-    annotations:
-      summary: Catalogue vLLM inaccessible (L4)
+    labels: { severity: warning, service: b6-orchestration }
+    annotations: { summary: "Saturation d'admission (B6_OVERLOAD_HIGH atteint)" }
     data:
     - refId: A
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: Prometheus
-      model:
-        expr: max by (provider) (b6_circuit_state{provider="vllm_catalog"})
-        refId: A
-        instant: true
-        range: false
+      model: { expr: 'max((b6_overload_open == 1) or (b6_overload_last_opened_seconds > time()-120))', refId: A, instant: true, range: false }
     - refId: B
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        refId: B
+      model: { type: reduce, expression: A, reducer: last, refId: B }
     - refId: C
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 1
-        refId: C
-  - uid: b6-high-concurrency
-    title: 'Circuit admission ouvert : plus de 20 chats'
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }], refId: C }
+
+  - uid: b6-high-validation-errors
+    title: B6HighValidationErrors
+    condition: C
+    for: 10s
+    noDataState: OK
+    execErrState: Error
+    labels: { severity: warning, service: b6-orchestration }
+    annotations: { summary: "Pic d'erreurs de validation HTTP 422" }
+    data:
+    - refId: A
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: Prometheus
+      model: { expr: 'sum(increase(b6_request_errors_total{category="validation"}[2m]))', refId: A, instant: true, range: false }
+    - refId: B
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: reduce, expression: A, reducer: last, refId: B }
+    - refId: C
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gte, params: [5] } }], refId: C }
+
+  - uid: b6-high-auth-failures
+    title: B6HighAuthorizationFailures
     condition: C
     for: 0s
     noDataState: OK
     execErrState: Error
-    labels:
-      severity: warning
-      service: b6-orchestration
-    annotations:
-      summary: 'Circuit admission ouvert : plus de 20 chats'
+    labels: { severity: critical, service: b6-orchestration }
+    annotations: { summary: "Requête bloquée ou accès refusé (401/403/BLOCKED)" }
     data:
     - refId: A
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: Prometheus
-      model:
-        expr: max((b6_overload_open == 1) or (b6_overload_last_opened_seconds > time()-120))
-        refId: A
-        instant: true
-        range: false
+      model: { expr: 'max by (kind) (b6_security_last_event_seconds > time()-120)', refId: A, instant: true, range: false }
     - refId: B
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        refId: B
+      model: { type: reduce, expression: A, reducer: last, refId: B }
     - refId: C
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 0
-        refId: C
-  - uid: b6-security-alert
-    title: Requête bloquée ou accès refusé
-    condition: C
-    for: 0s
-    noDataState: OK
-    execErrState: Error
-    labels:
-      severity: critical
-      service: b6-orchestration
-    annotations:
-      summary: Requête bloquée ou accès refusé
-    data:
-    - refId: A
-      relativeTimeRange:
-        from: 120
-        to: 0
-      datasourceUid: Prometheus
-      model:
-        expr: max by (kind) (b6_security_last_event_seconds > time()-120)
-        refId: A
-        instant: true
-        range: false
-    - refId: B
-      relativeTimeRange:
-        from: 120
-        to: 0
-      datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        refId: B
-    - refId: C
-      relativeTimeRange:
-        from: 120
-        to: 0
-      datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 0
-        refId: C
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }], refId: C }
+
   - uid: b6-instance-down
-    title: Instance B6 indisponible
+    title: B6InstanceDown
     condition: C
     for: 30s
     noDataState: OK
     execErrState: Error
-    labels:
-      severity: critical
-      service: b6-orchestration
-    annotations:
-      summary: Instance B6 indisponible
+    labels: { severity: critical, service: b6-orchestration }
+    annotations: { summary: "Instance B6 indisponible" }
     data:
     - refId: A
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: Prometheus
-      model:
-        expr: 1 - up{job="iliacode-b6",runtime=~"docker-mock|local-sovereign"}
-        refId: A
-        instant: true
-        range: false
+      model: { expr: '1 - up{job="iliacode-b6"}', refId: A, instant: true, range: false }
     - refId: B
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        refId: B
+      model: { type: reduce, expression: A, reducer: last, refId: B }
     - refId: C
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 0
-        refId: C
-  - uid: b6-chat-failures
-    title: Échecs applicatifs supérieurs à 25 %
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0] } }], refId: C }
+
+  - uid: b6-high-server-errors
+    title: B6HighServerErrorRate
     condition: C
-    for: 30s
+    for: 20s
     noDataState: OK
     execErrState: Error
-    labels:
-      severity: warning
-      service: b6-orchestration
-    annotations:
-      summary: Échecs applicatifs supérieurs à 25 %
+    labels: { severity: critical, service: b6-orchestration }
+    annotations: { summary: "Taux HTTP 5xx supérieur à 10 %" }
     data:
     - refId: A
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: Prometheus
-      model:
-        expr: (sum(increase(b6_chat_outcomes_total{outcome=~"error|timeout"}[2m]))
-          / clamp_min(sum(increase(b6_chat_outcomes_total[2m])),1)) and (sum(increase(b6_chat_outcomes_total[2m]))
-          >= 4)
-        refId: A
-        instant: true
-        range: false
+      model: { expr: '(sum(increase(b6_http_requests_total{status=~"5.."}[2m])) / clamp_min(sum(increase(b6_http_requests_total[2m])), 1)) and (sum(increase(b6_http_requests_total[2m])) >= 5)', refId: A, instant: true, range: false }
     - refId: B
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: reduce
-        expression: A
-        reducer: last
-        refId: B
+      model: { type: reduce, expression: A, reducer: last, refId: B }
     - refId: C
-      relativeTimeRange:
-        from: 120
-        to: 0
+      relativeTimeRange: { from: 120, to: 0 }
       datasourceUid: __expr__
-      model:
-        type: threshold
-        expression: B
-        conditions:
-        - evaluator:
-            type: gt
-            params:
-            - 0.25
-        refId: C
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0.1] } }], refId: C }
+
+  - uid: b6-high-app-failures
+    title: B6HighApplicationFailureRate
+    condition: C
+    for: 20s
+    noDataState: OK
+    execErrState: Error
+    labels: { severity: warning, service: b6-orchestration }
+    annotations: { summary: "Échecs applicatifs chat supérieurs à 25 %" }
+    data:
+    - refId: A
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: Prometheus
+      model: { expr: '(sum(increase(b6_chat_outcomes_total{outcome=~"error|timeout"}[2m])) / clamp_min(sum(increase(b6_chat_outcomes_total[2m])), 1)) and (sum(increase(b6_chat_outcomes_total[2m])) >= 4)', refId: A, instant: true, range: false }
+    - refId: B
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: reduce, expression: A, reducer: last, refId: B }
+    - refId: C
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gt, params: [0.25] } }], refId: C }
+
+  - uid: b6-high-timeout-rate
+    title: B6HighTimeoutRate
+    condition: C
+    for: 10s
+    noDataState: OK
+    execErrState: Error
+    labels: { severity: warning, service: b6-orchestration }
+    annotations: { summary: "Hausse des timeouts fournisseur (>= 3 sur 2 min)" }
+    data:
+    - refId: A
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: Prometheus
+      model: { expr: 'sum(increase(b6_provider_timeouts_total[2m]))', refId: A, instant: true, range: false }
+    - refId: B
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: reduce, expression: A, reducer: last, refId: B }
+    - refId: C
+      relativeTimeRange: { from: 120, to: 0 }
+      datasourceUid: __expr__
+      model: { type: threshold, expression: B, conditions: [{ evaluator: { type: gte, params: [3] } }], refId: C }

@@ -1,0 +1,137 @@
+{
+  "uid": "b6-errors-security",
+  "title": "ILIACode B6 · Erreurs API & Sécurité",
+  "timezone": "browser",
+  "schemaVersion": 39,
+  "version": 2,
+  "refresh": "5s",
+  "time": { "from": "now-15m", "to": "now" },
+  "panels": [
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "POST /api/chat · Depuis le dernier démarrage de B6",
+      "description": "Les compteurs regroupent tous les tests depuis le démarrage. Pour un seul test, consulter le résumé k6.",
+      "gridPos": { "h": 5, "w": 24, "x": 0, "y": 0 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "options": { "orientation": "horizontal", "textMode": "value_and_name", "graphMode": "none", "colorMode": "value" },
+      "fieldConfig": {
+        "defaults": { "decimals": 0, "color": { "mode": "fixed", "fixedColor": "green" } },
+        "overrides": [
+          { "matcher": { "id": "byName", "options": "429 · Limite atteinte" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "orange" } }] },
+          { "matcher": { "id": "byName", "options": "5xx · Erreur serveur" }, "properties": [{ "id": "color", "value": { "mode": "fixed", "fixedColor": "red" } }] }
+        ]
+      },
+      "targets": [
+        { "refId": "A", "expr": "sum(b6_http_requests_total{method=\"POST\",route=\"/api/chat\",status=\"200\"}) or vector(0)", "legendFormat": "200 · Réponse reçue", "instant": true, "range": false },
+        { "refId": "B", "expr": "sum(b6_http_requests_total{method=\"POST\",route=\"/api/chat\",status=\"429\"}) or vector(0)", "legendFormat": "429 · Limite atteinte", "instant": true, "range": false },
+        { "refId": "C", "expr": "sum(b6_http_requests_total{method=\"POST\",route=\"/api/chat\",status=~\"5..\"}) or vector(0)", "legendFormat": "5xx · Erreur serveur", "instant": true, "range": false }
+      ]
+    },
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "400 · Requête incorrecte",
+      "description": "Le serveur ne peut pas traiter la requête reçue.",
+      "gridPos": { "h": 5, "w": 4, "x": 0, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(b6_http_requests_total{status=\"400\"}) or vector(0)", "legendFormat": "400" }]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "401 / 403 · Accès refusé",
+      "description": "401 : identité absente ou invalide. 403 : accès interdit pour ce rôle.",
+      "gridPos": { "h": 5, "w": 4, "x": 4, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(b6_http_requests_total{status=~\"401|403\"}) or vector(0)", "legendFormat": "401/403" }]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "404 · Introuvable",
+      "description": "La route ou la ressource demandée est introuvable.",
+      "gridPos": { "h": 5, "w": 4, "x": 8, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(b6_http_requests_total{status=\"404\"}) or vector(0)", "legendFormat": "404" }]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "409 · Conflit",
+      "description": "La demande entre en conflit avec l’état actuel de la ressource.",
+      "gridPos": { "h": 5, "w": 4, "x": 12, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(b6_http_requests_total{status=\"409\"}) or vector(0)", "legendFormat": "409" }]
+    },
+    {
+      "id": 5,
+      "type": "stat",
+      "title": "422 · Données invalides",
+      "description": "Un champ obligatoire manque ou sa valeur est invalide.",
+      "gridPos": { "h": 5, "w": 4, "x": 16, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [{ "expr": "sum(b6_http_requests_total{status=\"422\"}) or vector(0)", "legendFormat": "422" }]
+    },
+    {
+      "id": 6,
+      "type": "stat",
+      "title": "429 / 5xx · API entière",
+      "description": "429 : limite atteinte ou service temporairement indisponible. 5xx : erreur serveur ou dépendance indisponible.",
+      "gridPos": { "h": 5, "w": 4, "x": 20, "y": 5 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum(b6_http_requests_total{status=\"429\"}) or vector(0)", "legendFormat": "429" },
+        { "expr": "sum(b6_http_requests_total{status=~\"5..\"}) or vector(0)", "legendFormat": "5xx" }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Chat · Incidents pendant le traitement",
+      "description": "Le résultat du traitement peut différer du statut HTTP, notamment pour un flux SSE. Les compteurs repartent à zéro au redémarrage.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum(b6_chat_outcomes_total{outcome=\"blocked\"}) or vector(0)", "legendFormat": "Bloqué par la sécurité" },
+        { "expr": "sum(b6_chat_outcomes_total{outcome=\"error\"}) or vector(0)", "legendFormat": "Erreur de traitement" },
+        { "expr": "sum(b6_chat_outcomes_total{outcome=\"timeout\"}) or vector(0)", "legendFormat": "Délai dépassé" },
+        { "expr": "sum(b6_chat_outcomes_total{outcome=\"cancelled\"}) or vector(0)", "legendFormat": "Annulé par le client" }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "bargauge",
+      "options": { "orientation": "horizontal", "displayMode": "basic", "showUnfilled": false },
+      "title": "Pourquoi les requêtes ont échoué",
+      "description": "Chaque barre regroupe une catégorie. Admission signifie que la capacité disponible était insuffisante.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 10 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum by (category) (b6_request_errors_total)", "legendFormat": "{{category}}", "instant": true, "range": false }
+      ]
+    },
+    {
+      "id": 9,
+      "type": "table",
+      "title": "Quelle erreur a été signalée ?",
+      "description": "Les dix codes les plus fréquents. admission_capacity_exceeded signifie que le seuil de chats actifs a été atteint.",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "topk(10, sum by (error_code, category) (b6_request_errors_total))", "format": "table", "instant": true, "range": false }
+      ]
+    },
+    {
+      "id": 10,
+      "type": "table",
+      "title": "Quelle route a été touchée ?",
+      "description": "Les mêmes erreurs, regroupées par route et catégorie. Les valeurs des trois panneaux ne s’additionnent pas.",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 18 },
+      "datasource": { "type": "prometheus", "uid": "Prometheus" },
+      "targets": [
+        { "expr": "sum by (route, category) (b6_request_errors_total)", "format": "table", "instant": true, "range": false }
+      ]
+    }
+  ]
+}

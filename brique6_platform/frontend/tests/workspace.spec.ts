@@ -52,6 +52,7 @@ test("review a streamed correction, inspect reports and manage isolated sessions
   await page.getByRole("button", { name: "Run security test" }).click();
   await expect(page.getByRole("status")).toContainText("BLOCKED");
   await page.getByRole("button", { name: "Chat", exact: true }).click();
+  await page.getByRole("button", { name: "Refresh", exact: true }).click();
   page.once("dialog", (d) => d.accept("Zero validation"));
   await page.getByRole("button", { name: "Rename", exact: true }).click();
   await expect(
@@ -68,8 +69,18 @@ test("review a streamed correction, inspect reports and manage isolated sessions
   await expect(
     page.getByRole("button", { name: "Review correction", exact: true }),
   ).toBeVisible();
+  await page.getByRole("button", { name: "Reset", exact: true }).click();
+  await expect(page.getByText("No summary yet.")).toBeVisible();
   await expect(
-    page.getByRole("button", { name: /Open reference 1/ }),
+    page.getByRole("heading", { name: "What are we building?" }),
+  ).toBeVisible();
+  await page
+    .getByRole("button", { name: "New conversation", exact: true })
+    .first()
+    .click();
+  await page.getByRole("button", { name: "Zero validation" }).click();
+  await expect(
+    page.getByRole("heading", { name: "What are we building?" }),
   ).toBeVisible();
   await page.getByRole("button", { name: "Settings", exact: true }).click();
   await page.getByLabel("Workspace role").selectOption("stagiaire");

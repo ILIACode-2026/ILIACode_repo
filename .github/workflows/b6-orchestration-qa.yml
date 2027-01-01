@@ -1,4 +1,4 @@
-name: B6 Orchestration QA
+name: B6 Reliability & API QA
 
 on:
   pull_request:
@@ -6,6 +6,7 @@ on:
       - "brique6_platform/**"
       - "ops/**"
       - "perf/**"
+      - "Makefile"
   workflow_dispatch:
 
 jobs:
@@ -20,9 +21,20 @@ jobs:
       - run: ruff check brique6_platform/backend
       - run: pytest brique6_platform/backend/tests -v
 
+  validate-monitoring:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          python -c 'import json, pathlib; [json.loads(p.read_text()) for p in pathlib.Path("ops/grafana/dashboards").glob("*.json")]; print("Grafana dashboards JSON valid")'
+          python -c 'import pathlib; assert len(list(pathlib.Path("ops/grafana/dashboards").glob("*.json"))) == 4'
+
   api-qa-playwright:
     runs-on: ubuntu-latest
-    needs: backend-pytest-ruff
+    needs: [backend-pytest-ruff, validate-monitoring]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -32,17 +44,12 @@ jobs:
         with:
           node-version: "24"
       - run: pip install -r brique6_platform/backend/requirements.txt
-      - name: Start isolated mock backend
-        run: |
-          AI_MODE=mock B6_DATA_DIR=/tmp/ci-b6 python -m uvicorn brique6_platform.backend.main:app --host 127.0.0.1 --port 8107 &
-          sleep 3
-          curl -fsS http://127.0.0.1:8107/api/health
-      - name: Run Playwright API QA (mock matrix)
+      - name: Run Playwright API QA (mock + controlled upstream)
         working-directory: brique6_platform/qa/api
         run: |
           npm ci
           npm run typecheck
-          B6_QA_PYTHON=python B6_QA_BASE_URL=http://127.0.0.1:8107 npx playwright test
+          B6_QA_PYTHON=python npx playwright test tests/mock_matrix.spec.ts tests/upstream_matrix.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -50,4 +57,3 @@ jobs:
           path: |
             brique6_platform/qa/api/junit-results.xml
             brique6_platform/qa/api/playwright-report/
-

@@ -122,6 +122,61 @@ test.describe("B6 Mock Mode Matrix (IDs 01-23, 42-43, 45, 55)", () => {
     expect((await post({ role: "dev", session_id: ctx.sessionId, question: "ok", max_tokens: 4097 })).status).toBe(422);
   });
 
+  test("sessions: rename, list, delete and reject access after deletion", async ({ baseURL }) => {
+    const { cookie, sessionId } = await createIdentitySession(baseURL!);
+    const headers = { Cookie: cookie, "Content-Type": "application/json" };
+    const url = `${baseURL}/api/sessions/${sessionId}?role=dev`;
+    const list = async () => {
+      const response = await fetch(`${baseURL}/api/sessions?role=dev`, { headers });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const renamed = await fetch(url, {
+      method: "PATCH", headers, body: JSON.stringify({ title: "Validation du montant" }),
+    });
+    expect(renamed.status).toBe(200);
+    expect(await list()).toEqual([{ id: sessionId, title: "Validation du montant" }]);
+    expect((await fetch(url, { method: "DELETE", headers })).status).toBe(200);
+    expect(await list()).toEqual([]);
+    expect((await fetch(url, { headers })).status).toBe(404);
+  });
+
+  test("sessions: isolate conversations by identity and role", async ({ baseURL }) => {
+    const owner = await createIdentitySession(baseURL!);
+    const other = await createIdentitySession(baseURL!);
+    const url = `${baseURL}/api/sessions/${owner.sessionId}`;
+    const headers = { Cookie: owner.cookie };
+    expect((await fetch(`${url}?role=dev`, { headers })).status).toBe(200);
+    expect((await fetch(`${url}?role=stagiaire`, { headers })).status).toBe(404);
+    const foreign = { Cookie: other.cookie };
+    expect((await fetch(`${url}?role=dev`, { headers: foreign })).status).toBe(404);
+    expect((await fetch(`${url}?role=dev`, { method: "DELETE", headers: foreign })).status).toBe(404);
+    expect((await fetch(`${url}?role=dev`, { headers })).status).toBe(200);
+  });
+
+  test("sessions: preserve turn order and clear memory without deleting the session", async ({ baseURL }) => {
+    const { cookie, sessionId } = await createIdentitySession(baseURL!);
+    const headers = { Cookie: cookie, "Content-Type": "application/json" };
+    const questions = ["Explique la validation du montant zéro.", "Donne un exemple de test."];
+    for (const question of questions) {
+      const response = await fetch(`${baseURL}/api/chat`, {
+        method: "POST", headers, body: JSON.stringify({ role: "dev", session_id: sessionId, question }),
+      });
+      expect(response.status).toBe(200);
+    }
+    const history = async () => {
+      const response = await fetch(`${baseURL}/api/sessions/${sessionId}?role=dev`, { headers });
+      expect(response.status).toBe(200);
+      return response.json();
+    };
+    const before = await history();
+    expect(before.turns.map((turn: { question: string }) => turn.question)).toEqual(questions);
+    expect(before.summary).toBeTruthy();
+    const memory = `${baseURL}/api/memory/me/dev?session_id=${sessionId}`;
+    expect((await fetch(memory, { method: "DELETE", headers })).status).toBe(200);
+    expect(await history()).toMatchObject({ id: sessionId, summary: "", turns: [] });
+  });
+
   test("12-19: intent routing and JSON schema contract", async ({ baseURL }) => {
     const ctx = await createIdentitySession(baseURL!, "dev");
     const cases: Array<[string, string, string | null]> = [

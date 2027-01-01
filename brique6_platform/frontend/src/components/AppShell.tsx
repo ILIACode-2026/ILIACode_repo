@@ -15,6 +15,10 @@ import {
   Trash2,
   Pencil,
   Star,
+  ChevronDown,
+  RotateCcw,
+  Waypoints,
+  Cpu,
   Sun,
   Moon,
 } from "lucide-react";
@@ -179,6 +183,7 @@ function Shell({
     [busy, setBusy] = useState(false),
     [sidebar, setSidebar] = useState(false),
     [contextOpen, setContextOpen] = useState(true),
+    [memory, setMemory] = useState(""),
     [loading, setLoading] = useState(true),
     [histTab, setHistTab] = useState<"recent" | "saved">("recent"),
     [savedIds, setSavedIds] = useState<string[]>(() => readSaved(role)),
@@ -217,6 +222,7 @@ function Shell({
       const h = await workspace(role, id).history();
       if (sequence.current === seq) {
         setHistory(h);
+        setMemory(h.summary);
         setTarget(null);
         setSidebar(false);
       }
@@ -280,6 +286,7 @@ function Shell({
   async function refresh() {
     const h = await api.history();
     setHistory(h);
+    setMemory(h.summary);
   }
 
   function navigate(p: Page) {
@@ -445,6 +452,85 @@ function Shell({
             )}
           </div>
 
+          <div className="sidebar-section">
+            <div className="sidebar-title">Workspace</div>
+
+            <details className="collection" open>
+              <summary>
+                <Waypoints size={15} />
+                Session memory
+                <ChevronDown size={14} className="collection-chevron" />
+              </summary>
+              <div className="collection-body">
+                <div className="memory-box">
+                  {memory || "No summary yet."}
+                </div>
+                <div className="actions">
+                  <button
+                    disabled={lock}
+                    onClick={() =>
+                      act(async () => setMemory((await api.memory()).resume))
+                    }
+                  >
+                    Refresh
+                  </button>
+                  <button
+                    disabled={lock || !memory}
+                    onClick={() =>
+                      act(async () => {
+                        await api.reset();
+                        await refresh();
+                      })
+                    }
+                  >
+                    <RotateCcw size={12} />
+                    Reset
+                  </button>
+                </div>
+              </div>
+            </details>
+
+            <details className="collection">
+              <summary>
+                <FolderCode size={15} />
+                Repository
+                <ChevronDown size={14} className="collection-chevron" />
+              </summary>
+              <div className="collection-body">
+                <div className="kv-row">
+                  <span>Fixture</span>
+                  <b>{status.mode === "sovereign" ? "B3 depot" : "Synthetic"}</b>
+                </div>
+                <div className="kv-row">
+                  <span>Primary file</span>
+                  <b>tickets/validation.py</b>
+                </div>
+                <button
+                  className="chip-btn"
+                  style={{ width: "fit-content", marginTop: 4 }}
+                  onClick={() => open("tickets/validation.py", 1)}
+                >
+                  Open in editor
+                </button>
+              </div>
+            </details>
+
+            <details className="collection">
+              <summary>
+                <Cpu size={15} />
+                Integrations
+                <ChevronDown size={14} className="collection-chevron" />
+              </summary>
+              <div className="collection-body">
+                {Object.entries(status.integrations).map(([k, v]) => (
+                  <div className="kv-row" key={k}>
+                    <span>{k}</span>
+                    <b>{v}</b>
+                  </div>
+                ))}
+              </div>
+            </details>
+          </div>
           <div className="contextfoot">
             <ShieldCheck size={14} />
             {status.mode === "mock"

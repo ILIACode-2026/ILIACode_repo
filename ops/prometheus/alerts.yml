@@ -1,5 +1,5 @@
 groups:
-  - name: iliacode-b6-orchestration
+  - name: iliacode-b6-sre-alerts
     rules:
       - alert: B6InstanceDown
         expr: up{job="iliacode-b6"} == 0
@@ -11,48 +11,95 @@ groups:
           summary: "Backend B6 indisponible"
           description: "La cible Prometheus iliacode-b6 ne répond plus depuis 30s."
 
-      - alert: B6CircuitBreakerOpen
-        expr: max by (provider) (b6_circuit_state{provider="vllm_catalog"}) == 2
-        for: 15s
+      - alert: B6ProviderCircuitOpen
+        expr: max by (provider) (b6_circuit_state{provider=~"mock|api_demo|sovereign"}) == 2
+        for: 10s
         labels:
-          severity: warning
+          severity: critical
           service: b6-orchestration
         annotations:
-          summary: "Circuit breaker ouvert ({{ $labels.provider }})"
+          summary: "Circuit fournisseur ouvert ({{ $labels.provider }})"
           description: "Le disjoncteur {{ $labels.provider }} est en état OPEN (rejet rapide 503 actif)."
 
-      - alert: B6HighConcurrency
-        expr: max((b6_overload_open == 1) or (b6_overload_last_opened_seconds > time() - 120)) > 0
+      - alert: B6CatalogueCircuitOpen
+        expr: max(b6_circuit_state{provider="vllm_catalog"}) == 2
         for: 10s
         labels:
           severity: warning
           service: b6-orchestration
         annotations:
-          summary: "Forte concurrence (> 20 requêtes simultanées)"
-          description: "Plus de 20 requêtes simultanées actives sur B6 (seuil admission B6_MAX_ACTIVE=24)."
+          summary: "Catalogue vLLM inaccessible (circuit vllm_catalog OPEN)"
+          description: "La sonde /v1/models a échoué consécutivement ; le disjoncteur catalogue est ouvert."
 
-      - alert: B6SecurityBlockedOrUnauthorized
+      - alert: B6AdmissionOverload
+        expr: max((b6_overload_open == 1) or (b6_overload_last_opened_seconds > time() - 120)) > 0
+        for: 0s
+        labels:
+          severity: warning
+          service: b6-orchestration
+        annotations:
+          summary: "Saturation d'admission B6"
+          description: "Le seuil haut d'admission (B6_OVERLOAD_HIGH) a été atteint."
+
+      - alert: B6HighValidationErrors
+        expr: sum(increase(b6_request_errors_total{category="validation"}[2m])) >= 5
+        for: 10s
+        labels:
+          severity: warning
+          service: b6-orchestration
+        annotations:
+          summary: "Pic d'erreurs de validation HTTP 422"
+          description: "Au moins 5 requêtes invalides (422) sur les 2 dernières minutes."
+
+      - alert: B6HighAuthorizationFailures
         expr: |
-          max by (kind) (b6_security_last_event_seconds > time() - 120) > 0
+          (sum(increase(b6_request_errors_total{category="auth"}[2m])) >= 3)
+          or
+          (max by (kind) (b6_security_last_event_seconds > time() - 120) > 0)
         for: 0s
         labels:
           severity: critical
           service: b6-orchestration
         annotations:
-          summary: "Alerte sécurité : requête bloquée ou non autorisée"
-          description: "Un verdict BLOCKED (garde B5) ou un refus 401/403 ont été détectés sur B6."
+          summary: "Alerte sécurité : refus 401/403 ou verdict BLOCKED"
+          description: "Des refus d'accès ou un blocage du garde de sécurité ont été détectés."
 
-      - alert: B6HighChatFailureRate
+      - alert: B6HighServerErrorRate
+        expr: |
+          sum(rate(b6_http_requests_total{status=~"5.."}[2m]))
+          /
+          clamp_min(sum(rate(b6_http_requests_total[2m])), 0.001) > 0.10
+          and
+          sum(increase(b6_http_requests_total[2m])) >= 5
+        for: 20s
+        labels:
+          severity: critical
+          service: b6-orchestration
+        annotations:
+          summary: "Taux d'erreurs HTTP 5xx élevé (> 10 %)"
+          description: "Plus de 10 % des réponses HTTP sont en erreur serveur 5xx."
+
+      - alert: B6HighApplicationFailureRate
         expr: |
           sum(rate(b6_chat_outcomes_total{outcome=~"error|timeout"}[2m]))
           /
           clamp_min(sum(rate(b6_chat_outcomes_total[2m])), 0.001) > 0.25
           and
           sum(increase(b6_chat_outcomes_total[2m])) >= 4
-        for: 30s
+        for: 20s
         labels:
           severity: warning
           service: b6-orchestration
         annotations:
-          summary: "Taux d'échec chat élevé (> 25 %)"
-          description: "Plus de 25 % des requêtes chat admises échouent ou expirent sur les 2 dernières minutes."
+          summary: "Taux d'échecs applicatifs chat élevé (> 25 %)"
+          description: "Plus de 25 % des requêtes chat admises échouent ou expirent."
+
+      - alert: B6HighTimeoutRate
+        expr: sum(increase(b6_provider_timeouts_total[2m])) >= 3
+        for: 10s
+        labels:
+          severity: warning
+          service: b6-orchestration
+        annotations:
+          summary: "Hausse des timeouts fournisseur"
+          description: "Au moins 3 timeouts fournisseur détectés sur les 2 dernières minutes."
