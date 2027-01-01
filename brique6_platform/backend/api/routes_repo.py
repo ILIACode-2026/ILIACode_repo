@@ -1,14 +1,14 @@
 import json
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
 
-from ..config import ROOT, mode, resolve_role, unavailable
+from ..config import ROOT, mode, unavailable
 from ..orchestration import mocks
 from ..rbac import allowed
 from ..storage.audit import log
 from ..storage.memory_manager import database, record, session
-from .routes_memory import owner
+from .routes_memory import owner, resolve_request_role
 
 router = APIRouter(prefix="/api/repo")
 DEPOT = ROOT / "brique3_rag/depot_entreprise"
@@ -59,8 +59,8 @@ def repository(role):
 
 
 @router.get("/tree")
-def tree(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def tree(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     return sorted(
         p for p in repository(role) if allowed(p, role, mode() == "sovereign")
     )
@@ -74,10 +74,10 @@ def authorize(path, role):
 
 
 @router.get("/pdf")
-def pdf(path: str, session_id: str, role: str, user=Depends(owner)):
+def pdf(path: str, session_id: str, role: str, request: Request, user=Depends(owner)):
     from fastapi.responses import FileResponse
 
-    role = resolve_role(role)
+    role = resolve_request_role(request, role)
     if mode() != "sovereign" or not path.lower().endswith(".pdf"):
         raise HTTPException(404, "Unknown PDF")
     authorize(path, role)
@@ -90,8 +90,8 @@ def pdf(path: str, session_id: str, role: str, user=Depends(owner)):
 
 
 @router.get("/file")
-def file(path: str, session_id: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def file(path: str, session_id: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     authorize(path, role)
     with database() as db:
         row = session(db, user, role, session_id)
@@ -126,8 +126,8 @@ class Review(BaseModel):
 
 
 @router.post("/apply")
-def apply(body: Review, session_id: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def apply(body: Review, session_id: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     if mode() != "mock" or not body.confirmed or role not in {"dev", "admin"}:
         raise HTTPException(403, "Confirmed developer review required in mock mode")
     with database() as db:
@@ -151,8 +151,8 @@ def apply(body: Review, session_id: str, role: str, user=Depends(owner)):
 
 
 @router.post("/pytest")
-def pytest(session_id: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def pytest(session_id: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     path = mocks.TEST
     authorize(path, role)
     with database() as db:
@@ -195,8 +195,8 @@ class FileEdit(BaseModel):
 
 
 @router.post("/edit")
-def edit_file(body: FileEdit, session_id: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def edit_file(body: FileEdit, session_id: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     if mode() != "mock" or role not in {"admin", "dev"} or not body.confirmed:
         raise HTTPException(403, "Confirmed mock workspace edit required")
     authorize(body.path, role)

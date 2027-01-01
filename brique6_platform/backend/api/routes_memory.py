@@ -1,4 +1,6 @@
 import json
+import os
+from typing import cast
 from hashlib import sha256
 from secrets import token_hex
 
@@ -6,13 +8,24 @@ from fastapi import APIRouter, Cookie, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 
 from ..config import resolve_role
+from ..security.jwt_auth import verify_access_token
 from ..storage.memory_manager import create, database, session
 
 router = APIRouter(prefix="/api")
 
 
-def owner(ilia_user: str | None = Cookie(default=None)):
-    # Valide le cookie local comme un identifier hex avant toute isolation de session.
+def owner(
+    ilia_user: str | None = Cookie(default=None),
+    request: Request = cast(Request, None),
+):
+    # En JWT, seul Bearer est accepté; en local, le cookie conservé reste inchangé.
+    if os.getenv("B6_AUTH_MODE", "local") == "jwt":
+        if request is None:
+            raise HTTPException(401, "JWT authentication required")
+        account = verify_access_token(request)
+        request.state.auth_principal = account
+        return sha256(account["username"].encode()).hexdigest()
+
     if not ilia_user or len(ilia_user) != 64:
         raise HTTPException(401, "Initialize the local workspace")
     try:
@@ -20,6 +33,20 @@ def owner(ilia_user: str | None = Cookie(default=None)):
     except ValueError:
         raise HTTPException(401, "Initialize the local workspace") from None
     return sha256(ilia_user.encode()).hexdigest()
+
+
+def resolve_request_role(request: Request, requested_role: str):
+    # En JWT, le role vient du compte serveur et doit correspondre exactement à la requête.
+    if os.getenv("B6_AUTH_MODE", "local") != "jwt":
+        return resolve_role(requested_role)
+
+    principal = getattr(request.state, "auth_principal", None)
+    if principal is None:
+        raise HTTPException(401, "JWT authentication required")
+    server_role = principal["role"]
+    if not isinstance(requested_role, str) or requested_role.strip() != server_role:
+        raise HTTPException(403, "Role does not match the authenticated account")
+    return server_role
 
 
 @router.post("/identity")
@@ -32,7 +59,7 @@ def identity(response: Response, ilia_user: str | None = Cookie(default=None)):
             valid = True
         except ValueError:
             valid = False
-    token = ilia_user if valid else token_hex(32)
+    token = ilia_user if valid and ilia_user is not None else token_hex(32)
     response.set_cookie(
         "ilia_user", token, httponly=True, samesite="strict", max_age=31536000
     )
@@ -44,8 +71,8 @@ class Title(BaseModel):
 
 
 @router.get("/sessions")
-def sessions(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def sessions(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         return [
             dict(r)
@@ -57,16 +84,16 @@ def sessions(role: str, user=Depends(owner)):
 
 
 @router.post("/sessions")
-def new(role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def new(role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         row = create(db, user, role)
         return {"id": row["id"], "title": row["title"]}
 
 
 @router.get("/sessions/{sid}")
-def history(sid: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def history(sid: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         row = session(db, user, role, sid)
         return {
@@ -83,8 +110,8 @@ def history(sid: str, role: str, user=Depends(owner)):
 
 
 @router.patch("/sessions/{sid}")
-def rename(sid: str, role: str, body: Title, user=Depends(owner)):
-    role = resolve_role(role)
+def rename(sid: str, role: str, body: Title, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         session(db, user, role, sid)
         db.execute("UPDATE sessions SET title=? WHERE id=?", (body.title, sid))
@@ -92,8 +119,8 @@ def rename(sid: str, role: str, body: Title, user=Depends(owner)):
 
 
 @router.delete("/sessions/{sid}")
-def delete(sid: str, role: str, user=Depends(owner)):
-    role = resolve_role(role)
+def delete(sid: str, role: str, request: Request, user=Depends(owner)):
+    role = resolve_request_role(request, role)
     with database() as db:
         session(db, user, role, sid)
         db.execute("DELETE FROM sessions WHERE id=?", (sid,))
@@ -106,7 +133,7 @@ def delete(sid: str, role: str, user=Depends(owner)):
 def memory(
     user_id: str, role: str, session_id: str, request: Request, user=Depends(owner)
 ):
-    role = resolve_role(role)
+    role = resolve_request_role(request, role)
     if user_id != "me":
         raise HTTPException(403, "Private conversation")
     with database() as db:
