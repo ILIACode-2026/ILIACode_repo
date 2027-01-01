@@ -21,6 +21,7 @@ class Metrics:
     def __init__(self) -> None:
         self.registry = CollectorRegistry(auto_describe=True)
 
+        # HTTP metrics
         self.http_requests_total = Counter(
             "b6_http_requests_total",
             "Total HTTP requests handled by B6 (excluding /metrics scrapes).",
@@ -39,15 +40,45 @@ class Metrics:
             "Number of HTTP requests currently in flight.",
             registry=self.registry,
         )
+        self.request_errors_total = Counter(
+            "b6_request_errors_total",
+            "Classified technical errors by bounded category, error_code, and route.",
+            ["category", "error_code", "route"],
+            registry=self.registry,
+        )
 
-        self.active_chats = Gauge("b6_active_chats", "Occupied AI admission slots", registry=self.registry)
-        self.overload_open = Gauge("b6_overload_open", "Chat admission circuit is open", registry=self.registry)
-        self.overload_last_opened = Gauge("b6_overload_last_opened_seconds", "Last overload opening (Unix time)", registry=self.registry)
-        self.security_last = Gauge("b6_security_last_event_seconds", "Latest security event (Unix time)", ["kind"], registry=self.registry)
-        self.chat_outcomes_total = Counter(
-            "b6_chat_outcomes_total",
-            "Terminal outcomes per admitted chat request.",
-            ["mode", "intent", "outcome"],
+        # Resilience & capacity metrics
+        self.active_chats = Gauge(
+            "b6_active_chats",
+            "Occupied AI admission slots.",
+            registry=self.registry,
+        )
+        self.overload_open = Gauge(
+            "b6_overload_open",
+            "Chat admission overload protection state (0=normal, 1=overload).",
+            registry=self.registry,
+        )
+        self.overload_last_opened = Gauge(
+            "b6_overload_last_opened_seconds",
+            "Last overload opening timestamp (Unix seconds).",
+            registry=self.registry,
+        )
+        self.security_last = Gauge(
+            "b6_security_last_event_seconds",
+            "Latest security event timestamp (Unix seconds).",
+            ["kind"],
+            registry=self.registry,
+        )
+        self.rate_limit_rejections_total = Counter(
+            "b6_rate_limit_rejections_total",
+            "Requests rejected by the in-process identity rate limiter.",
+            ["mode"],
+            registry=self.registry,
+        )
+        self.admission_rejections_total = Counter(
+            "b6_admission_rejections_total",
+            "Chat requests rejected when admission capacity was full or overloaded.",
+            ["mode"],
             registry=self.registry,
         )
         self.admission_wait_seconds = Histogram(
@@ -57,24 +88,16 @@ class Metrics:
             buckets=STAGE_BUCKETS,
             registry=self.registry,
         )
-        self.admission_rejections_total = Counter(
-            "b6_admission_rejections_total",
-            "Chat requests rejected when admission capacity was full.",
-            ["mode"],
+        self.circuit_state = Gauge(
+            "b6_circuit_state",
+            "Circuit breaker state (0=closed, 1=half_open, 2=open).",
+            ["provider"],
             registry=self.registry,
         )
-        self.stage_duration_seconds = Histogram(
-            "b6_stage_duration_seconds",
-            "Duration of internal orchestration stages in seconds.",
-            ["stage", "mode"],
-            buckets=STAGE_BUCKETS,
-            registry=self.registry,
-        )
-        self.first_content_seconds = Histogram(
-            "b6_first_content_seconds",
-            "Time from HTTP ingress to first non-empty public delta chunk.",
-            ["mode", "intent"],
-            buckets=STAGE_BUCKETS,
+        self.circuit_transitions_total = Counter(
+            "b6_circuit_transitions_total",
+            "Circuit breaker state transitions.",
+            ["provider", "to_state"],
             registry=self.registry,
         )
         self.provider_failures_total = Counter(
@@ -95,22 +118,32 @@ class Metrics:
             ["mode", "target"],
             registry=self.registry,
         )
+
+        # Application metrics
+        self.chat_outcomes_total = Counter(
+            "b6_chat_outcomes_total",
+            "Terminal outcomes per admitted chat request.",
+            ["mode", "intent", "outcome"],
+            registry=self.registry,
+        )
+        self.stage_duration_seconds = Histogram(
+            "b6_stage_duration_seconds",
+            "Duration of internal orchestration stages in seconds.",
+            ["stage", "mode"],
+            buckets=STAGE_BUCKETS,
+            registry=self.registry,
+        )
+        self.first_content_seconds = Histogram(
+            "b6_first_content_seconds",
+            "Time from HTTP ingress to first non-empty public delta chunk.",
+            ["mode", "intent"],
+            buckets=STAGE_BUCKETS,
+            registry=self.registry,
+        )
         self.chat_cancellations_total = Counter(
             "b6_chat_cancellations_total",
             "Admitted chat requests ended by client cancellation or disconnect.",
             ["mode"],
-            registry=self.registry,
-        )
-        self.circuit_state = Gauge(
-            "b6_circuit_state",
-            "Circuit breaker state (0=closed, 1=half_open, 2=open).",
-            ["provider"],
-            registry=self.registry,
-        )
-        self.circuit_transitions_total = Counter(
-            "b6_circuit_transitions_total",
-            "Circuit breaker state transitions.",
-            ["provider", "to_state"],
             registry=self.registry,
         )
         self.summary_outcomes_total = Counter(
@@ -126,10 +159,11 @@ class Metrics:
             registry=self.registry,
         )
 
-        # Initialize breaker gauges so Grafana panels have deterministic series from boot.
-        for provider_name in ("mock", "api_demo", "sovereign"):
+        # Initialize gauges so dashboards always have deterministic baseline series.
+        for provider_name in ("mock", "api_demo", "sovereign", "vllm_catalog"):
             self.circuit_state.labels(provider=provider_name).set(0)
+        self.overload_open.set(0)
+        self.active_chats.set(0)
 
     def render(self) -> tuple[bytes, str]:
         return generate_latest(self.registry), CONTENT_TYPE_LATEST
-

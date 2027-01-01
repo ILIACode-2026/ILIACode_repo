@@ -1,0 +1,50 @@
+name: iliacode-b6-monitoring
+
+services:
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.enable-lifecycle"
+    volumes:
+      - ./prometheus/local.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - b6_prometheus_data:/prometheus
+    ports:
+      - "127.0.0.1:${B6_PROM_PORT:-9090}:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - b6_monitoring
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-iliacode-local}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_SMTP_ENABLED: "${GF_SMTP_ENABLED:-false}"
+      GF_SMTP_HOST: "${GF_SMTP_HOST:-smtp.gmail.com:587}"
+      GF_SMTP_USER: "${GF_SMTP_USER:-}"
+      GF_SMTP_PASSWORD: "${GF_SMTP_PASSWORD:-}"
+      GF_SMTP_FROM_ADDRESS: "${GF_SMTP_FROM_ADDRESS:-ayoubameur.tech@gmail.com}"
+      GF_SMTP_FROM_NAME: "ILIACode Alerts"
+    volumes:
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - b6_grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${B6_GRAFANA_PORT:-3001}:3000"
+    networks:
+      - b6_monitoring
+    restart: unless-stopped
+
+volumes:
+  b6_prometheus_data:
+  b6_grafana_data:
+
+networks:
+  b6_monitoring:
+    driver: bridge

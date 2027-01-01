@@ -4,7 +4,8 @@ from uuid import uuid4
 
 from starlette.responses import JSONResponse
 
-from .technical_logging import ingress, request_id
+from .errors import classify_http_status
+from .technical_logging import ingress, record, request_id
 
 resources = ContextVar("b6_resources", default=None)
 
@@ -46,7 +47,13 @@ class RequestContext:
         started_at = monotonic()
         clock = ingress.set(started_at)
         started = False
-        status_code = 503
+        status_code = 500
+        raw_method = scope.get("method")
+        method = (
+            raw_method
+            if raw_method in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}
+            else "OTHER"
+        )
 
         if metrics is not None and not is_scrape:
             metrics.http_inflight_requests.inc()
@@ -65,6 +72,7 @@ class RequestContext:
         try:
             await self.app(scope, receive, traced)
         except Exception:
+            status_code = 500
             if started:
                 raise
             await JSONResponse(
@@ -73,12 +81,7 @@ class RequestContext:
         finally:
             if metrics is not None and not is_scrape:
                 elapsed = max(0.0, monotonic() - started_at)
-                method = scope.get("method")
-                if method not in {"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"}:
-                    method = "OTHER"
                 route = _route_template(scope)
-                if status_code in (401, 403):
-                    metrics.security_last.labels(kind=str(status_code)).set_to_current_time()
                 metrics.http_inflight_requests.dec()
                 metrics.http_requests_total.labels(
                     method=method, route=route, status=str(status_code)
@@ -86,6 +89,34 @@ class RequestContext:
                 metrics.http_request_duration_seconds.labels(
                     method=method, route=route
                 ).observe(elapsed)
+                if status_code >= 400:
+                    cls = classify_http_status(status_code)
+                    metrics.request_errors_total.labels(
+                        category=cls.category,
+                        error_code=cls.error_code,
+                        route=route,
+                    ).inc()
+                    if status_code in (401, 403):
+                        metrics.security_last.labels(kind=str(status_code)).set_to_current_time()
+                    event_name = (
+                        "VALIDATION_FAILED"
+                        if status_code == 422
+                        else "AUTHORIZATION_DENIED"
+                        if status_code in (401, 403)
+                        else "REQUEST_FAILED"
+                    )
+                    record(
+                        "http",
+                        "error",
+                        started_at,
+                        event=event_name,
+                        level=cls.level,
+                        method=method,
+                        route=route,
+                        status_code=status_code,
+                        category=cls.category,
+                        error_code=cls.error_code,
+                    )
             resources.reset(runtime)
             ingress.reset(clock)
             request_id.reset(token)

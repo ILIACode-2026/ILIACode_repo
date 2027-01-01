@@ -166,13 +166,19 @@ def test_request_id_propagation_and_log_privacy(client, monkeypatch, caplog):
         assert set(parsed.keys()).issubset(
             {
                 "timestamp",
+                "level",
                 "request_id",
                 "event",
                 "stage",
                 "outcome",
                 "duration_ms",
                 "mode",
+                "provider",
                 "intent",
+                "method",
+                "route",
+                "status_code",
+                "category",
                 "error_code",
             }
         )
@@ -395,6 +401,8 @@ def test_load_circuit_uses_chat_workers_and_recovers(monkeypatch):
 
     async def scenario():
         monkeypatch.setenv("B6_MAX_ACTIVE", "24")
+        monkeypatch.delenv("B6_OVERLOAD_HIGH", raising=False)
+        monkeypatch.delenv("B6_OVERLOAD_LOW", raising=False)
         capacity = Capacity(Metrics())
         for _ in range(20):
             await capacity.acquire()

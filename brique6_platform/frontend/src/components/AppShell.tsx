@@ -565,7 +565,7 @@ function Shell({
                     onClick={() =>
                       act(async () => {
                         await api.reset();
-                        setMemory("");
+                        await refresh();
                       })
                     }
                   >
