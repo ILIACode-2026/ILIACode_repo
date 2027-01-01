@@ -4,7 +4,6 @@ import os
 
 from fastapi import HTTPException
 
-
 DEMO_ROLES = ("dev", "testeur", "stagiaire")
 PASSWORD_ENV = {
     "dev": "B6_DEMO_PASSWORD_DEV",

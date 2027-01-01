@@ -1,6 +1,5 @@
 import json
 import os
-from typing import cast
 from hashlib import sha256
 from secrets import token_hex
 
@@ -16,7 +15,7 @@ router = APIRouter(prefix="/api")
 
 def owner(
     ilia_user: str | None = Cookie(default=None),
-    request: Request = cast(Request, None),
+    request: Request = None,  # type: ignore[assignment]
 ):
     # En JWT, seul Bearer est accepté; en local, le cookie conservé reste inchangé.
     if os.getenv("B6_AUTH_MODE", "local") == "jwt":

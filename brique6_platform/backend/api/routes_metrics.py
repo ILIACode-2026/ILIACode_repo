@@ -5,7 +5,7 @@ from collections import Counter
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from ..config import ROOT, api_model, api_url, mode, resolve_role, unavailable
+from ..config import ROOT, api_model, api_url, mode, unavailable
 from ..orchestration import mocks
 from ..storage.audit import canary_status, log
 from ..storage.memory_manager import database

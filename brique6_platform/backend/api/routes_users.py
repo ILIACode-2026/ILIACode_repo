@@ -6,7 +6,6 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, StringConstraints
 
-from ..config import resolve_role
 from ..storage.memory_manager import database
 from .routes_memory import owner, resolve_request_role
 
